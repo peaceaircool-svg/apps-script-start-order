@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peace Group Stock</title>
+<meta name="claude:search" content="A shop-floor stock tool for counting, receiving, transferring and reordering aircon installation stock across outlets. Staff filter items by category, group, supplier and status, enter counts with steppers, move stock between outlets, build supplier orders and review a filterable history. Copper header with tabs over a clean count sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shop-floor tool for counting, receiving and reordering aircon installation stock
+   IDEA the stock card and copper tag of a parts store: ruled count rows, bin codes, a copper header tag
+   PICTURE count: the count sheet with steppers; reorder: a stock-health strip per category above the order slip
+   COLOUR white ground, near-black ink, copper #a84f1c band and buttons, red for reorder, blue for on order, slate for healthy
+   TYPE Archivo 800 titles + Archivo text
+   LAYOUT copper band (brand, location, four short tabs) over one 1100px column; phone: compact toolbar, items in first screen, sticky bottom bar */
+:root{color-scheme:light;--bg:#fff;--ink:#15191d;--mute:#59616a;--panel:#f5f3ef;--line:#e3ded6;--edge:#bdb6ac;--cu:#a84f1c;--cud:#8c4116;--cus:#f9e7da;--need:#c42b1c;--ord:#2f6f9f;--ok:#3d4f5c;--none:#dcd7cf}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121416;--ink:#eceae6;--mute:#a3a9ae;--panel:#1c1f22;--line:#2e3338;--edge:#555c63;--cus:#3a2418;--need:#ff6b5c;--ord:#6fa8d6;--ok:#8ea3b3;--none:#363b40}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121416;--ink:#eceae6;--mute:#a3a9ae;--panel:#1c1f22;--line:#2e3338;--edge:#555c63;--cus:#3a2418;--need:#ff6b5c;--ord:#6fa8d6;--ok:#8ea3b3;--none:#363b40}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(4vw,14px);padding-right:max(4vw,14px)}
+header{background:var(--cu);color:#fff}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-top:14px}
+.brand{flex:1 1 auto;display:flex;align-items:center;gap:10px}
+.brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
+.brand span{display:block;font-size:13px;opacity:.9}
+.locpick{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.locpick select{width:auto;min-width:9.5em;background:#fff;color:#15191d;border-color:#fff;font-weight:700}
+nav.tabs{flex-basis:100%;display:flex;gap:2px}
+nav.tabs a{flex:1 1 auto;text-align:center;color:#fff;text-decoration:none;padding:11px 12px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap}
+nav.tabs a:hover{background:rgba(255,255,255,.15)}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{padding-top:22px;padding-bottom:24px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;margin:30px 0 10px}
+.lede{margin:0 0 14px;color:var(--mute);max-width:70ch}
+a{color:var(--cu)}
+label{font-size:14px;font-weight:600;color:var(--mute)}
+select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:8px 11px;min-height:44px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;accent-color:var(--cu);flex:none}
+textarea{min-height:200px;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.45}
+:focus-visible{outline:3px solid #e0985f;outline-offset:2px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 15px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--cu);border-color:var(--cu);color:#fff}
+.btn.pri:hover{background:var(--cud)}
+.btn.sm{min-height:36px;padding:4px 11px;font-size:14px}
+.btn.danger{color:var(--need);border-color:var(--need)}
+.btn:disabled{opacity:.45;cursor:default}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tools label{display:grid;gap:3px}
+.seg{display:inline-grid;grid-auto-flow:column;border:1px solid var(--edge);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg button{font:inherit;font-weight:600;min-height:42px;padding:6px 16px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:thin}
+.chip{font:inherit;font-size:14px;font-weight:600;flex:none;min-height:38px;padding:6px 13px;border-radius:99px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.wa{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0;font-size:14px;color:var(--mute)}
+.wa b{color:var(--ink)}
+.note{padding:12px 15px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin:14px 0}
+.note.err{border-color:var(--need);color:var(--need);font-weight:600}
+.prog{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-size:14px;color:var(--mute)}
+.prog .pb{flex:1;height:6px;border-radius:3px;background:var(--none);overflow:hidden}
+.prog .pb i{display:block;height:100%;background:var(--ok)}
+.gh{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;margin:20px 0 0;padding:7px 0;border-bottom:2px solid var(--ink)}
+.gh span{font-weight:500;color:var(--mute);font-size:14px;white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line)}
+.row.typed{background:var(--cus)}
+.prod b{display:block;font-size:17px;line-height:1.25}
+.prod small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.prod .last{color:var(--ink);opacity:.85}
+.prod .oo{color:var(--ord);font-weight:600;opacity:1}
+.step{display:grid;grid-template-columns:44px 66px 44px;align-items:center}
+.step button{font:inherit;font-size:22px;line-height:1;height:44px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);cursor:pointer;padding:0}
+.step button:first-child{border-radius:8px 0 0 8px}
+.step button:nth-child(3){border-radius:0 8px 8px 0}
+.step input{border-radius:0;border-left:0;border-right:0;text-align:center;padding:8px 2px;font-weight:700;font-variant-numeric:tabular-nums}
+.row.typed .step input{background:var(--bg);box-shadow:inset 0 0 0 2px var(--cu)}
+.step .u{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mute);line-height:1.3;padding-top:2px}
+.bar{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 16px rgba(0,0,0,.06);padding:10px 0;margin-top:14px;display:flex;gap:8px;align-items:center}
+.bar .bt{flex:1;font-weight:600;font-size:15px;line-height:1.3}
+.bar .btn{flex:none}
+.phead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:6px 0}
+.kpi{font:inherit;color:inherit;background:none;border:0;border-bottom:4px solid transparent;text-align:left;padding:12px 12px 10px 0;cursor:pointer}
+.kpi b{display:block;font-size:clamp(26px,4vw,38px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{display:block;font-size:14px;color:var(--mute);margin-top:5px;line-height:1.3}
+.kpi[aria-pressed=true]{border-bottom-color:var(--cu)}
+.kpi.k-need b{color:var(--need)}
+.kpi.k-ordered b{color:var(--ord)}
+.kpi.static{cursor:default}
+.legend{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:0 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.hrow{display:grid;grid-template-columns:minmax(8em,14em) minmax(0,1fr) 8.5em;gap:12px;align-items:center;padding:5px 8px;border-radius:8px;cursor:pointer;background:none;border:0;text-align:left;width:100%;min-height:42px;font:inherit;color:inherit}
+.hrow:hover,.hrow[aria-pressed=true]{background:var(--panel)}
+.hrow strong{font-weight:600;font-size:15px}
+.hbar{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--none)}
+.hbar i{display:block;height:100%}
+.s-need{background:var(--need)}.s-ordered{background:var(--ord)}.s-ok{background:var(--ok)}.s-none{background:var(--none)}
+.s-nolevel{background:repeating-linear-gradient(135deg,var(--ok) 0 3px,var(--none) 3px 7px)}
+.hrow em{font-style:normal;font-size:14px;text-align:right;white-space:nowrap;color:var(--mute)}
+.hrow em.r{color:var(--need);font-weight:700}
+.lh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:28px 0 10px}
+.lh h2{margin:0}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 12px;margin-left:8px;vertical-align:middle}
+.tag button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;min-width:30px;min-height:30px;border-radius:99px}
+.scroll{overflow-x:auto}
+.act td.n,.act th.n{text-align:right;white-space:nowrap}.act .dn{color:var(--need);font-weight:700}.act .dp{color:var(--ord);font-weight:700}.act .d0{color:var(--ok)}.act .nc{color:var(--mute);font-style:italic}
+#v-autocount details summary{cursor:pointer;font-weight:600}
+.iv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:start;padding:11px 6px;border-bottom:1px solid var(--line)}
+.iv b.m{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.iv .sub{display:block;font-size:13px;color:var(--mute);line-height:1.4}.iv .sub b{color:var(--ink)}
+.iv .w{grid-column:1/-1}.iv .x{text-align:right;font-weight:800;font-size:17px;white-space:nowrap;line-height:1.25}.iv .x small{display:block;font-size:13px;font-weight:600;color:var(--mute)}.iv .x.need,.iv .x.need small{color:var(--need)}
+.bp{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 7px;margin-bottom:3px;background:var(--c);color:var(--t)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:8px 6px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .sub{display:block;font-size:13px;color:var(--mute);white-space:normal;line-height:1.35}
+tr.gr th{background:var(--panel);color:var(--ink);font-size:14px;border-bottom:1px solid var(--line);white-space:normal}
+.grh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.grh small{font-weight:500;color:var(--mute)}
+.fill{display:flex;align-items:center;gap:6px;font-weight:500;color:var(--mute)}
+.lv{width:5.2em;text-align:right;font-variant-numeric:tabular-nums;padding:6px 8px;min-height:40px}
+.lv.ch{box-shadow:inset 0 0 0 2px var(--cu)}
+.ordq{font-weight:800;color:var(--need)}
+.oo{color:var(--ord);font-weight:600}
+.foot{font-size:13px;color:var(--mute);margin:8px 0 0}
+.outs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--mute)}
+.outs .chip{padding-left:10px}
+.outs .chip::before{content:'';display:inline-block;box-sizing:border-box;width:17px;height:17px;border:2px solid currentColor;border-radius:4px;margin-right:7px;vertical-align:-3px;font-size:13px;line-height:13px;text-align:center;font-weight:800}
+.outs .chip[aria-pressed=true]::before{content:'✓';border-color:var(--bg);background:var(--bg);color:var(--ink)}
+.sup .lv{width:4.8em}
+.sup td .sub{display:block}
+.sup .tot{font-weight:800;white-space:nowrap}
+.lv.dim{border-style:dashed;background:transparent}
+.lv.off{color:var(--mute);text-decoration:line-through}
+.lv::placeholder{color:var(--mute);opacity:.8}
+.addline{display:grid;gap:4px;max-width:30em;margin:16px 0 4px}
+.rm{font:inherit;font-size:13px;background:none;border:0;padding:4px 0;color:var(--mute);text-decoration:underline;cursor:pointer}
+.lvt td .sub{display:block;font-size:12px;margin-top:2px;text-align:right}
+.lvt td:first-child .sub{text-align:left;font-size:13px}
+.lvt .lv{width:5.6em}
+.lvt tr.fr td{background:var(--panel)}
+.lvt tr.fr td:first-child{font-size:14px;color:var(--mute)}
+.warn{color:var(--need);font-weight:600}
+.bar.wrap{flex-wrap:wrap}
+.linkbtn{font:inherit;font-size:inherit;background:none;border:0;padding:0;color:var(--cu);text-decoration:underline;cursor:pointer;font-weight:600}
+details.log .k.o{color:var(--cu)}
+details.log{border-bottom:1px solid var(--line);padding:10px 4px}
+details.log summary{cursor:pointer;min-height:30px;line-height:1.4}
+details.log .k{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--panel);margin-right:4px}
+details.log .k.r{color:var(--ord)}
+details.log .k.x{color:var(--cu,#a84f1c)}
+.xto{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font-size:15px}
+.tn{display:inline-block;min-width:20px;padding:0 5px;margin-left:5px;border-radius:99px;background:#fff;color:#a84f1c;font-size:13px;font-weight:700;line-height:20px;text-align:center}
+nav.tabs a[aria-current=page] .tn{background:var(--cu);color:#fff}
+#x-hold h2{margin:18px 0 8px}
+.hc{border:1px solid var(--line);border-radius:10px;margin:0 0 12px}
+.hc.in{border:2px solid var(--cu)}
+.hh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.hh .sub,.hr .sub{display:block;font-size:13px;color:var(--mute);font-weight:400;line-height:1.35}
+.hr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line)}
+.hr.on{background:var(--cus)}
+.hr label.t{display:flex;gap:12px;align-items:center;min-height:44px;color:var(--ink);font-weight:600;font-size:16px;cursor:pointer}
+.hr label.t span{overflow-wrap:anywhere}
+@media(max-width:600px){nav.tabs a{flex:1 0 auto}.tn{min-width:17px;padding:0 4px;margin-left:3px;font-size:11px;line-height:17px;vertical-align:1px}}
+.hr .g{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
+.hr .g input{width:66px;text-align:center;font-weight:700;padding:8px 4px}
+.hr .g input.bad{border-color:var(--need);box-shadow:0 0 0 1px var(--need)}
+.hf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px}
+.hf .sp{flex:1}
+.hl{padding:8px 12px;font-size:14px;color:var(--mute)}
+.xto select{margin-left:6px;min-height:40px;font-size:16px}
+.xwarn{color:var(--bad,#b3261e);font-size:13px;display:block}
+details.log table{margin-top:8px;font-size:14px}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,12,14,.55)}
+.dlg{padding:18px;display:grid;gap:12px}
+.dlg h2{margin:0}
+.dlg p{margin:0;color:var(--mute)}
+.dlg label{display:grid;gap:3px}
+.dlg label.ck{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500}
+.dlg .scroll{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.dlg .acts{justify-content:flex-end}
+.dlg .sp{flex:1}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:10px;font-weight:600;width:max-content;max-width:calc(100% - 24px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1;pointer-events:auto}
+#toast button{font:inherit;font-weight:700;background:none;border:1px solid currentColor;color:inherit;border-radius:8px;min-height:36px;padding:2px 12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.sup tr.pkb th{background:var(--cus);color:var(--ink);font-weight:500;font-size:14px;white-space:normal;text-align:left;border-bottom:1px solid var(--line);box-shadow:inset 4px 0 0 var(--cu);padding:12px 12px 10px 16px}
+.pkh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between}
+.pkh b{font-size:16px}
+.pk-tag{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--cu);margin-right:8px}
+.pkt{color:var(--mute);font-size:13px;margin-top:2px;line-height:1.35}
+.pkc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}
+.pkc .pkn{font-weight:600}
+.pkc .step button{background:var(--bg)}
+.pkc .step button:disabled{opacity:.4;cursor:default}
+.pkm{font-size:13px;color:var(--mute)}
+.pks{font-weight:700;font-size:15px;margin-top:8px;line-height:1.4}
+.pks.ok{color:var(--ok)}.pks.cu{color:var(--cu)}.pks.bad{color:var(--need)}
+details.pkw{margin-top:6px;font-size:13px;color:var(--mute)}
+details.pkw summary{cursor:pointer;min-height:28px;font-weight:600}
+details.pkw p{margin:4px 0 0;line-height:1.4}
+.sup tr.dl td:first-child{box-shadow:inset 4px 0 0 var(--cu);padding-left:14px}
+.sup tr.dl.zero td:first-child b{color:var(--mute);font-weight:500}
+.sup tr.foc td{background:var(--cus)}
+.pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#fff;background:var(--cu);border-radius:99px;padding:1px 8px;margin-left:8px;vertical-align:2px}
+.focq{font-weight:800;color:var(--cu)}
+.lv.fl{border:2px dotted var(--cu)}
+.lv.cut{box-shadow:inset 0 0 0 2px var(--need)}
+.sub .cu{color:var(--cu);font-weight:600}.sub .rd{color:var(--need);font-weight:600}
+tr.gr.gs th{background:none;color:var(--mute);font-size:13px;font-weight:600;padding-top:14px}
+.dlist{border:1px solid var(--line);border-radius:10px}
+.dli{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.dli:last-child{border-bottom:0}
+.dli .sub{display:block;font-size:13px;color:var(--mute)}
+.dli .sub.warn{color:var(--need)}
+.pst{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);vertical-align:1px}
+.pst.on{color:var(--ok);border-color:var(--ok)}
+.pk-list label.ck{padding:8px 10px;border-bottom:1px solid var(--line);align-items:flex-start}
+.pk-list .sub{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.dlg .pk-row{justify-content:space-between;font-size:14px;color:var(--mute)}
+.chips.cats{flex-wrap:wrap;padding-top:4px}
+.chip .cn{font-weight:500;opacity:.7;margin-left:3px;font-variant-numeric:tabular-nums}
+.chip.need:not([aria-pressed=true]){color:var(--need);border-color:var(--need)}
+.chips .stl{flex:none;align-self:center;font-size:13px;font-weight:600;color:var(--mute);margin-right:2px}
+.chips .linkbtn{flex:none;font-size:14px;padding:0 6px}
+.ftools{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0}
+.qall{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);margin:2px 0 0;cursor:pointer;min-height:36px}
+.qall input{width:20px;height:20px}
+@media(max-width:600px){
+.top{padding-top:10px;gap:8px 10px}
+.brand{flex:1 1 0}.brand span{display:none}.brand b{font-size:16px}.brand svg{width:30px;height:30px}
+.locpick{font-size:0;gap:0;flex:none}.locpick select{min-width:0;width:auto;max-width:11em}
+nav.tabs a{padding:10px 2px;font-size:14px}
+.chips.cats{flex-wrap:nowrap}
+nav.tabs{overflow-x:auto;scrollbar-width:none}
+.iv{padding:10px 0}
+main{padding-top:16px}
+h1{font-size:27px}
+.lede{font-size:15px;margin-bottom:10px}
+.tools{grid-template-columns:1fr;gap:8px}
+.tools label{font-size:0;gap:0}
+.seg{display:grid;grid-auto-columns:1fr}
+.hrow{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.hbar{grid-column:1/-1;grid-row:2}
+table{font-size:14px}th,td{padding:6px 4px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
+.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0;text-align:right}
+.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left}
+.stack td:first-child{display:block;text-align:left}.stack td:first-child::before{content:none}
+.stack td .sub{display:inline;margin-left:6px}.stack td .sub:has(+ .btn){margin-right:6px}.stack td:first-child .sub{display:block;margin:0}
+.stack td:empty{display:none}.stack tr.gr{display:block;padding:0}.stack tr.gr th{display:block}
+.g2{grid-template-columns:1fr}
+.bar.wrap .bt{flex-basis:100%}.bar.wrap .btn{flex:1}
+.wa b{display:none}.wa .btn{flex:1 1 0}
+.lvt thead,.sup thead{display:none}
+.lvt tr,.sup tr{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:2px 8px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}
+.lvt td,.sup td{border:0;padding:0;display:block;text-align:left}
+.lvt td:first-child,.sup td:first-child{grid-column:1/-1;padding-bottom:4px}
+.lvt td::before,.sup td::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvt td:first-child::before,.sup td:first-child::before{content:none}
+.lvt .lv,.sup .lv{width:100%}
+.lvt td .sub,.sup td .sub{text-align:left;font-size:12px}
+.sup td.tt{grid-column:1/-1;text-align:right;padding-top:2px}
+.sup td.tt::before{display:inline;margin-right:6px}
+.lvt tr.gr,.sup tr.gr{display:block;padding:0}.lvt tr.gr th,.sup tr.gr th{display:block}
+.sup tr.pkb{display:block;padding:0;border:0}.sup tr.pkb th{display:block}
+.sup tr.dl{box-shadow:inset 4px 0 0 var(--cu);padding-left:12px}.sup tr.dl td:first-child{box-shadow:none;padding-left:0}
+.sup tr.foc{background:var(--cus)}.sup tr.foc td{background:none}
+.btn.mv{min-height:44px;width:100%;padding:4px 6px}
+.dli{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <div class="brand">
+   <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6h17l9 9v19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#fff"/><path d="M25 6l9 9h-7a2 2 0 0 1-2-2z" fill="#f2c9ad"/><circle cx="14" cy="14" r="3" fill="#a84f1c"/><rect x="11" y="22" width="16" height="2.5" rx="1" fill="#a84f1c"/><rect x="11" y="28" width="10" height="2.5" rx="1" fill="#a84f1c"/></svg>
+   <div><b>Peace Group stock</b><span>Count, receive and reorder</span></div>
+  </div>
+  <label class="locpick" for="loc">Location <select id="loc"></select></label>
+  <nav class="tabs" aria-label="Views"><a href="#count">Count</a><a href="#transfer">Transfer<span class="tn" id="t-xn" hidden></span></a><a href="#reorder">Reorder</a><a href="#levels">Levels</a><a href="#history">History</a><a href="#autocount" id="t-ac" class="lock" title="AutoCount check (only you)" aria-label="AutoCount check" hidden><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px"><rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg> AC</a><a href="#stock2027" id="t-iv" class="lock" title="Inventory 2027 (only you)" aria-label="Inventory 2027" hidden><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-2px"><rect x="5" y="10" width="14" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg> 2027</a></nav>
+ </div>
+</header>
+<main class="wrap">
+<p class="note err" id="err" role="alert" hidden></p>
+
+<section id="v-count">
+ <h1 id="c-title">Stocktake</h1>
+ <p class="lede" id="c-sub"></p>
+ <div class="seg" id="c-seg" role="group" aria-label="What are you entering?"><button type="button" data-mode="count" aria-pressed="true">Count stock</button><button type="button" data-mode="recv" aria-pressed="false">Record delivery</button></div>
+ <div id="x-hold" hidden></div>
+ <div class="xto" id="x-to" hidden><span>From <b id="x-from"></b></span><span aria-hidden="true">→</span><label for="x-dest">Send to <select id="x-dest"></select></label></div>
+ <div class="chips cats" id="c-cats" aria-label="Categories"></div>
+ <div class="tools ftools">
+  <label for="c-q">Search<input id="c-q" type="search" placeholder="Code, size, model or supplier" autocomplete="off"></label>
+  <label for="c-sup">Supplier<select id="c-sup"></select></label>
+ </div>
+ <label class="qall"><input type="checkbox" id="c-qall"> Search all categories</label>
+ <div class="chips" id="c-grps" aria-label="Groups"></div>
+ <div class="chips" id="c-st" aria-label="Show"></div>
+ <div class="wa"><b>WhatsApp</b><button class="btn sm" id="wa-copy" type="button">Copy blank list</button><button class="btn sm" id="wa-paste" type="button">Paste filled list</button></div>
+ <p class="note" id="c-ro" hidden><b>This account can look but not save.</b> Type your numbers as usual, then press <b>Send by WhatsApp</b> and paste the list into the group. To save here yourself, ask Moses to add you as an Editor of this page.</p>
+ <div id="c-prog"></div>
+ <div id="c-list"></div>
+ <div class="bar"><span class="bt" id="c-n"></span><button class="btn pri" id="c-submit" type="button">Review &amp; submit</button></div>
+</section>
+
+<section id="v-reorder" hidden>
+ <div class="seg" id="p-mode" role="group" aria-label="Reorder view"><button type="button" data-pm="sup" aria-pressed="true">Supplier order</button><button type="button" data-pm="loc" aria-pressed="false">Stock at one outlet</button></div>
+ <div id="p-one" hidden>
+ <div class="phead"><div><h1 id="p-title">Reorder</h1><p class="lede" id="p-sub"></p></div></div>
+ <div class="kpis" id="p-kpis"></div>
+ <h2>Stock health by category</h2>
+ <div class="legend"><span><i class="s-need"></i>To reorder</span><span><i class="s-ordered"></i>On order</span><span><i class="s-ok"></i>Stock OK</span><span><i class="s-nolevel"></i>No keep-stock level</span><span><i class="s-none"></i>Not counted</span></div>
+ <div id="p-health"></div>
+ <div class="lh"><h2 id="p-lt">Items</h2><div class="acts" id="p-acts"><button class="btn pri" id="p-order" type="button">Order for this outlet</button></div></div>
+ <div id="p-table"></div>
+ </div>
+ <div id="p-sup">
+  <h1 id="o-title">Supplier order</h1>
+  <p class="lede" id="o-sub"></p>
+  <div class="outs" id="o-outs"></div>
+  <div class="chips" id="o-sups" aria-label="Suppliers"></div>
+  <div id="o-table"></div>
+  <div class="addline" id="o-addw"><label for="o-add">Add another item to this order</label><input id="o-add" type="search" list="o-addlist" placeholder="Type a code or model, then pick it" autocomplete="off"><datalist id="o-addlist"></datalist></div>
+  <div id="o-foot"></div>
+  <div class="bar wrap" id="o-bar"><span class="bt" id="o-n"></span><button class="btn" id="o-mark" type="button">Mark as ordered</button><button class="btn pri" id="o-copy" type="button">Copy order</button></div>
+ </div>
+</section>
+
+<section id="v-levels" hidden>
+ <h1>Keep-stock levels &amp; items</h1>
+ <p class="lede" id="s-sub"></p>
+ <div class="chips cats" id="s-cats" aria-label="Categories"></div>
+ <div class="tools ftools"><label for="s-q">Search all items<input id="s-q" type="search" placeholder="Code, size, model or supplier" autocomplete="off"></label><label for="s-sup">Supplier<select id="s-sup"></select></label></div>
+ <div class="wa" id="s-tools"><button class="btn sm" id="s-pastelv" type="button">Paste levels</button><button class="btn sm" id="s-additem" type="button">Add item</button><button class="btn sm" id="s-deals" type="button">Package deals</button></div>
+ <div id="s-table"></div>
+ <div class="bar" id="s-bar"><span class="bt" id="s-n"></span><button class="btn" id="s-undo" type="button">Undo</button><button class="btn pri" id="s-save" type="button">Save levels</button></div>
+</section>
+
+<section id="v-autocount" hidden>
+ <h1>AutoCount check</h1>
+ <p class="lede" id="ac-sub"></p>
+ <div class="chips" id="ac-loc"></div>
+ <div class="chips" id="ac-f"></div>
+ <div class="tools"><label for="ac-q">Search<input id="ac-q" type="search" placeholder="Item, AutoCount code or description" autocomplete="off"></label></div>
+ <div id="ac-table"></div>
+ <div id="ac-neg"></div>
+</section>
+
+<section id="v-stock2027" hidden>
+ <h1>Inventory 2027</h1>
+ <p class="lede" id="iv-sub"></p>
+ <div class="kpis" id="iv-kpis"></div>
+ <div class="tools ftools"><label for="iv-q">Search<input id="iv-q" type="search" placeholder="Model, brand or type" autocomplete="off"></label><label for="iv-b">Brand<select id="iv-b"><option value="">All brands</option></select></label></div>
+ <div class="chips" id="iv-f" aria-label="Show"></div>
+ <div class="lh"><h2 id="iv-t"></h2><div class="acts"><button class="btn pri" id="iv-copy" type="button">Copy order list</button></div></div>
+ <div id="iv-list"></div>
+ <p class="foot"><a id="iv-url" target="_blank" rel="noopener" hidden>Open the Inventory 2027 sheet</a></p>
+</section>
+
+<section id="v-history" hidden>
+ <h1>History</h1>
+ <p class="lede">The latest stocktakes, deliveries, transfers and orders from every location. Open one to see what was entered.</p>
+ <div class="chips" id="h-loc"></div>
+ <div class="chips" id="h-type" aria-label="Type"></div>
+ <div class="tools ftools"><label for="h-q">Search item<input id="h-q" type="search" placeholder="Code, size or model" autocomplete="off"></label><label for="h-when">When<select id="h-when"><option value="">Any time</option><option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label></div>
+ <p class="foot" id="h-n"></p>
+ <div id="h-list"></div>
+</section>
+</main>
+<dialog id="dlg"><div class="dlg"></div></dialog>
+<datalist id="ulist"><option value="pcs"><option value="boxes"><option value="rolls"><option value="sets"><option value="packs"><option value="cans"><option value="cylinders"><option value="bottles"></datalist>
+<div id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden></button></div>
+<script>
+{
+const LOCS=[['peace','PEACE HQ'],['pro','Pro Shop'],['alpha','ALPHA AXIS']];
+const LOCN=Object.fromEntries(LOCS);
+const ROUTES={autocount:'autocount',stock2027:'stock2027',count:'count',transfer:'count',reorder:'reorder',levels:'levels',history:'history',stocktake:'count',planner:'reorder',setup:'levels',order:'reorder'};
+const VIEWS=['count','reorder','levels','history','autocount','stock2027'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const idOf=c=>String(c).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const clone=o=>JSON.parse(JSON.stringify(o??null));
+const fmtN=v=>v==null?'–':(Math.round(v*100)/100).toLocaleString('en');
+const fmtD=t=>{if(!t)return '';const d=new Date(t);return d.getDate()+' '+MON[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const fmtT=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const ago=t=>t?(Date.now()-t)/864e5:null;
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
+const ONE={pcs:'pc',boxes:'box',sets:'set',rolls:'roll',packs:'pack',cans:'can',cylinders:'cylinder',bottles:'bottle',units:'unit',pieces:'piece'};
+const qu=(n,u)=>fmtN(n)+' '+(n===1&&ONE[u]?ONE[u]:u);
+const short=k=>k==='all'?'All outlets':String(LOCN[k]||k).split(' ')[0];
+const clean=v=>String(v).replace(/,/g,'.').replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');
+const ls={get(k,d){try{const v=localStorage.getItem('pgstock:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pgstock:'+k,JSON.stringify(v))}catch(e){}}};
+const S={cst:'',csup:'',qall:false,ssup:'',htype:'',hq:'',hwhen:'',xto:ls.get('xto',null),loc:ls.get('loc',null)||(Object.entries(ls.get('draft2',{})||{}).some(([k,d])=>k.startsWith('alpha|')&&d&&Object.keys(d).length)?'alpha':'peace'),cat:'',grp:[],q:'',mode:'count',scat:'',sq:'',pf:'need',pcat:'',hloc:'',adj:{},pm:ls.get('pm2','sup'),extra:[],fill:-1,sup:(v=>v==null?null:Array.isArray(v)?(v.length?v.map(String):null):[String(v)])(ls.get('sup',null)),out:ls.get('out',['alpha','peace','pro']),cats:[],raw:{},items:[],byId:{},byCode:{},stock:{},levels:{},orders:{},log:[],draft:ls.get('draft2',{}),lvDraft:{},pk:{},pfree:{},fit:{},pkw:{},pkRaw:{},deals:[],dealById:{},dealOf:{},dp:{},busy:false,canEdit:true,me:null,names:{},state:'loading',pendList:false,holdQ:null,holds:[],inc:{},rx:ls.get('rx',{})||{}};
+if(!LOCN[S.loc])S.loc='peace';
+let db=null,user=null;
+
+function showErr(m){const e=$('#err');e.hidden=false;e.textContent='Something went wrong: '+m+'. Reload the page and try again. If it keeps happening, send this exact message to Claude.'}
+window.addEventListener('error',e=>showErr(e.message||'unknown error'));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;showErr((r&&(r.message||r.code))||String(r))});
+
+const view=()=>{const v=ROUTES[location.hash.slice(1)]||'count';return (v==='autocount'||v==='stock2027')&&!S.acOk?'count':v};
+const dk=()=>S.loc+'|'+S.mode;
+const xDest=()=>{const o=LOCS.map(l=>l[0]).filter(k=>k!==S.loc);if(!o.includes(S.xto))S.xto=o[0];return S.xto};
+const curDraft=()=>S.draft[dk()]||(S.draft[dk()]={});
+const saveDraft=()=>ls.set('draft2',S.draft);
+const catTitle=k=>S.cats.find(c=>c.key===k)?.title||k;
+const meta=i=>[i.code!==i.name?i.code:'',i.desc].filter(Boolean).join(' · ');
+const who=id=>id&&S.names[id]?S.names[id]:'';
+const st0=(loc,id)=>S.stock[loc]?.[id]||null;
+
+let tt;
+function toast(m,act){const t=$('#toast'),b=t.querySelector('button');t.querySelector('span').textContent=m;b.hidden=!act;if(act){b.textContent=act.label;b.onclick=()=>{t.classList.remove('on');act.fn()}}t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),act?9000:3800)}
+const dlg=$('#dlg');let dlgOk=null,dlgExtra=null,dlgIn=null;
+function openDlg(html,onOk,extra,onIn){dlg.querySelector('.dlg').innerHTML=html;dlgOk=onOk||null;dlgExtra=extra||null;dlgIn=onIn||null;try{if(dlg.showModal){if(!dlg.open)dlg.showModal()}else dlg.setAttribute('open','')}catch(e){dlg.setAttribute('open','')}}
+function closeDlg(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]')){closeDlg();return}if(e.target.closest('#dlg-ok')){const r=dlgOk?dlgOk():null;if(r!==false)closeDlg();return}if(e.target.closest('#dlg-copy')){copyText($('#dlg-text').value,'Copied.');return}if(dlgExtra)dlgExtra(e)});
+dlg.addEventListener('submit',e=>e.preventDefault());
+dlg.addEventListener('input',e=>{if(dlgIn)dlgIn(e)});
+async function copyText(text,msg){try{if(!navigator.clipboard)throw 0;await navigator.clipboard.writeText(text);toast(msg)}catch(e){openDlg(`<h2>Copy this text</h2><p>Copying was blocked here. Select all the text below and copy it.</p><textarea id="dlg-text" readonly>${esc(text)}</textarea><div class="acts"><button class="btn" data-close type="button">Done</button></div>`);const ta=$('#dlg-text');if(ta){ta.focus();ta.select()}}}
+const writeErr=e=>e&&e.code==='invalid_argument'?(markRO(),'Not saved: this account can only look. Use “Send by WhatsApp” below, or ask Moses to add you as Editor.'):e&&e.code==='quota_exceeded'?'Not saved: the stock database is full.':'Not saved. Check your connection and try again.';
+async function writeMerge(path,data){const r=db.doc(path);try{await r.update(data)}catch(e){if(e&&e.code==='invalid_argument'){const s=await r.get();if(!s.exists){await r.set(data);return}}throw e}}
+function needDb(){if(db)return true;toast('Stock data is not connected. Open this page on claude.ai while signed in, or use “Send by WhatsApp”.');return false}
+/* Dec 2026: staff who open the page by link can look but not save. They send their numbers by WhatsApp, and someone who can save pastes them in with “Paste filled list”. */
+function markRO(){if(S.ro)return;S.ro=true;try{render()}catch(e){}}
+function waFilled(){const ent=draftEntries(),r=S.mode==='recv',x=S.mode==='xfer';if(!ent.length)return '';let t=`*${x?'Stock transfer':r?'Delivery received':'Stocktake'} · ${x?LOCN[S.loc]+' → '+LOCN[xDest()]:LOCN[S.loc]}*\n${fmtD(Date.now())} ${fmtT(Date.now())}\n`,g='';for(const e of ent){const i=S.byId[e.id];if(i.group!==g){g=i.group;t+=`\n_${g}_\n`}t+=(i.code!==i.name?`${i.code} | ${i.name} | ${i.unit}: `:`${i.code} | ${i.unit}: `)+String(e.q)+'\n'}return t+'\nPaste into Peace Group Stock → Paste filled list.'}
+function sendWa(){const t=waFilled();if(!t){toast('Type some numbers first.');return}copyText(t,'Copied. Paste it into the WhatsApp group. Your numbers stay in the boxes.')}
+
+function statusNote(){
+ if(S.items.length)return S.state==='slow'?'<p class="note">Can’t reach the stock data right now, so this may be out of date. The page keeps trying.</p>':'';
+ const m={loading:'Loading stock data…',slow:'Stock data can’t be reached yet. Check your connection; the page keeps trying.',nodb:'Stock data isn’t available in this view. Open the page on claude.ai, signed in with the account it was shared with.',error:'The connection to the stock data stopped. Reload the page to reconnect.'}[S.state];
+ return `<p class="note">${m||'The item list is empty. An editor can add items under <a href="#levels">Levels</a>.'}</p>`;
+}
+/* Peace HQ and Pro Shop open on wall-mounted aircon, with insulation at the back. Alpha Axis is mostly insulation, so it is the other way round there. */
+const topCat=()=>S.loc==='alpha'?'ins':'ac';
+const catOrd=(k,o)=>k===topCat()?0:k==='ac'||k==='ins'?1e3:o;
+/* Wall-mounted aircon at Peace HQ and Pro Shop is checked every day; everything else once a week. */
+const daily=i=>i.cat==='ac'&&S.loc!=='alpha';
+const stale=(i,at)=>!at||(daily(i)?at<new Date().setHours(0,0,0,0):ago(at)>=7);
+function buildCat(){
+ const cats=Object.entries(S.raw).map(([key,d])=>({key,title:String(d.title||key),order:catOrd(key,+d.order||99),groups:Array.isArray(d.groups)?d.groups:[],sups:d.sups&&typeof d.sups==='object'?d.sups:{}})).sort((a,b)=>a.order-b.order);
+ S.items=[];S.byId={};S.byCode={};
+ for(const c of cats){c.n=0;for(const g of c.groups){for(const r of (Array.isArray(g.items)?g.items:[])){if(!Array.isArray(r))continue;const code=String(r[0]??'').trim();if(!code)continue;const id=idOf(code);const it={id,code,name:String(r[1]||code),desc:String(r[2]||g.desc||''),unit:String(r[3]||g.unit||'pcs'),sup:String(r[4]||c.sups[id]||g.sup||'').trim(),group:String(g.g||'Other'),cat:c.key};if(!it.id||S.byId[it.id])continue;it.ix=S.items.length;S.items.push(it);S.byId[it.id]=it;S.byCode[code.toUpperCase()]=it;S.byCode[code.toUpperCase().replace(/\s+/g,'')]=it;c.n++}}}
+ S.cats=cats;parseDeals();
+}
+const catOpts=sel=>S.cats.map(c=>`<option value="${esc(c.key)}"${c.key===sel?' selected':''}>${esc(c.title)} (${c.n})</option>`).join('');
+function findCode(s){s=String(s).trim().toUpperCase();return S.byCode[s]||S.byCode[s.replace(/\s+/g,'')]||null}
+
+/* ---------- Transfers on hold (Dec 2026) ----------
+   A transfer comes off the sender at once and is saved in the log with st:'hold'. The receiving outlet ticks what arrived and only then is it added there.
+   items = sent, took = what really came off the sender's count, got = received so far, back = returned to the sender. st: hold, done, back (all returned). Entries without st were added straight away. */
+const r3=v=>Math.round(v*1000)/1000;
+const xLeft=(h,id)=>r3((num(h.items?.[id])||0)-(num(h.got?.[id])||0)-(num(h.back?.[id])||0));
+const xIds=h=>Object.keys(h.items||{}).filter(id=>xLeft(h,id)>0).sort((a,b)=>(S.byId[a]?.ix??1e6)-(S.byId[b]?.ix??1e6));
+const iName=id=>S.byId[id]?.name||id,iUnit=id=>S.byId[id]?.unit||'';
+const inc=(loc,id)=>S.inc[loc]?.[id]||0;
+const incAll=id=>LOCS.reduce((n,[k])=>n+inc(k,id),0);
+function calcHold(){
+ S.holds=(S.holdQ||S.log.filter(l=>l.type==='xfer'&&l.st==='hold')).filter(h=>LOCN[h.loc]&&LOCN[h.to]&&xIds(h).length).sort((a,b)=>(+a.at||0)-(+b.at||0));
+ S.inc={};for(const h of S.holds)for(const id of xIds(h)){const m=S.inc[h.to]||(S.inc[h.to]={});m[id]=r3((m[id]||0)+xLeft(h,id))}
+}
+function plan(i,loc){
+ const s=st0(loc,i.id),l=S.levels[loc]?.[i.id]||{},o=S.orders[loc]?.[i.id]||null;
+ const q=s?num(s.q):null,min=num(l.min),par=num(l.par),oq=o?(num(o.q)||0):0,iq=inc(loc,i.id),have=(q||0)+iq;
+ const tgt=par!=null?par:(min!=null?min*2:null);
+ let st,need=0;
+ if(q==null)st='none';
+ else if(tgt==null)st=oq?'ordered':'nolevel';
+ else if(min!=null?have<=min:have<par){need=Math.max(0,Math.ceil(tgt-have-oq));st=need>0?'need':(oq?'ordered':'ok')}
+ else st=oq?'ordered':'ok';
+ return{q,iq,min,par,tgt,oq,oat:o?.at||0,need,st,at:s?.at||0,by:s?.by,kind:s?.kind};
+}
+/* A total keep-stock level covers all outlets together. It is only used for an item that has no level of its own at any outlet. */
+const hasOwnLv=i=>LOCS.some(([k])=>{const l=S.levels[k]?.[i.id];return !!l&&(num(l.min)!=null||num(l.par)!=null)});
+function planAll(i){
+ const l=S.levels.all?.[i.id];if(!l)return null;const min=num(l.min),par=num(l.par);if(min==null&&par==null)return null;
+ let q=null,oq=0;for(const[k]of LOCS){const s=st0(k,i.id),v=s?num(s.q):null;if(v!=null)q=(q||0)+v;const o=S.orders[k]?.[i.id];if(o)oq+=num(o.q)||0}
+ if(q!=null)q+=incAll(i.id);
+ const tgt=par!=null?par:min*2;let st,need=0;
+ if(q==null)st='none';else if(min!=null?q<=min:q<par){need=Math.max(0,Math.ceil(tgt-q-oq));st=need>0?'need':(oq?'ordered':'ok')}else st=oq?'ordered':'ok';
+ return{q,min,par,tgt,oq,need,st};
+}
+const totalOnly=i=>hasOwnLv(i)?null:planAll(i);
+/* At one outlet, an item with only a total level takes its status and suggested order from the total across all outlets. */
+function planLoc(i,loc){const p={i,...plan(i,loc)};if(p.tgt==null){const ta=totalOnly(i);if(ta){p.ta=ta;p.st=ta.st;p.need=ta.need}}return p}
+
+/* ---------- Count & receive ---------- */
+/* Filters (Dec 2026): category tabs, groups, supplier, status and a search that stays in the category unless 'all categories' is ticked. */
+const supOk=(i,s)=>!s||(s==='-'?!i.sup:i.sup===s);
+const catChips=(sel,attr)=>S.cats.filter(c=>c.n).map(c=>`<button class="chip" type="button" data-${attr}="${esc(c.key)}" aria-pressed="${c.key===sel}">${esc(c.title)}<span class="cn">${c.n}</span></button>`).join('');
+function supOpts(sel){const s=[...new Set(S.items.map(i=>i.sup).filter(Boolean))].sort((a,b)=>a.localeCompare(b));return '<option value="">All suppliers</option>'+s.map(x=>`<option value="${esc(x)}"${x===sel?' selected':''}>${esc(x)}</option>`).join('')+(S.items.some(i=>!i.sup)?`<option value="-"${sel==='-'?' selected':''}>No supplier</option>`:'')}
+function cStat(i){const p=planLoc(i,S.loc);return{need:p.st==='need',out:p.q!=null&&p.q<=0,old:p.q==null||stale(i,p.at),ord:p.oq>0||!!(p.ta&&p.ta.oq>0)}}
+function scopeItems(){const w=S.q.trim().toLowerCase().split(/\s+/).filter(Boolean),all=w.length&&S.qall;return S.items.filter(i=>{if(!all&&(i.cat!==S.cat||(S.grp.length&&!S.grp.includes(i.group))))return false;if(!supOk(i,S.csup))return false;if(!w.length)return true;const h=(i.code+' '+i.name+' '+i.desc+' '+i.group+' '+i.sup+' '+catTitle(i.cat)).toLowerCase();return w.every(x=>h.includes(x))})}
+function visibleItems(){const l=scopeItems();return S.cst?l.filter(i=>cStat(i)[S.cst]):l}
+function draftEntries(){return Object.entries(S.draft[dk()]||{}).filter(([id,v])=>S.byId[id]&&v!==''&&!isNaN(+v)).map(([id,v])=>({id,q:+v}))}
+function updateBar(){const n=draftEntries().length,r=S.mode==='recv';$('#c-ro').hidden=!S.ro;$('#c-submit').textContent=S.ro?'Send by WhatsApp':'Review & submit';if(S.mode==='xfer'){$('#c-n').textContent=n?`${plural(n,'item','items')} to move from ${LOCN[S.loc]} to ${LOCN[xDest()]}`:`Type how many to send to ${LOCN[xDest()]}.`;$('#c-submit').disabled=!n;return}$('#c-n').textContent=n?`${plural(n,r?'delivery line':'count',r?'delivery lines':'counts')} ready for ${LOCN[S.loc]}`:(r?'Type what arrived. It is added to stock.':'Only items you type are saved.');$('#c-submit').disabled=!n}
+function rowHtml(i){
+ const d=curDraft()[i.id]??'',s=st0(S.loc,i.id),o=S.orders[S.loc]?.[i.id];
+ let last='Not counted yet';
+ if(s){const w=who(s.by);last=(s.kind==='recv'?`On hand ${fmtN(num(s.q))} · delivery ${fmtD(s.at)}`:s.kind==='xfer'?`On hand ${fmtN(num(s.q))} · transfer ${fmtD(s.at)}`:`Last count ${fmtN(num(s.q))} · ${fmtD(s.at)}`)+(w?' · '+w:'')}
+ const oo=(o&&num(o.q)?`<small class="oo">On order ${esc(fmtN(num(o.q)))} since ${esc(fmtD(o.at))}</small>`:'')+(inc(S.loc,i.id)?`<small class="oo">${esc(fmtN(inc(S.loc,i.id)))} on the way, not ticked as received yet</small>`:'');
+ return `<div class="row${d!==''?' typed':''}" data-row="${esc(i.id)}"><div class="prod"><b>${esc(i.name)}</b><small>${esc(meta(i))}</small><small class="last">${esc(last)}</small>${oo}</div><div class="step"><button type="button" data-step="-1" aria-label="One less ${esc(i.code)}">−</button><input id="q-${esc(i.id)}" data-id="${esc(i.id)}" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(d)}" placeholder="–" aria-label="${esc(i.code)} ${S.mode==='recv'?'received':S.mode==='xfer'?'to transfer':'count'} in ${esc(i.unit)}"><button type="button" data-step="1" aria-label="One more ${esc(i.code)}">+</button><span class="u">${esc(i.unit)}${S.mode==='recv'?' in':S.mode==='xfer'?' out':''}</span></div></div>`;
+}
+function rCount(){
+ if(!S.cats.find(c=>c.key===S.cat))S.cat=S.cats[0]?.key||'';
+ const r=S.mode==='recv';
+ document.querySelectorAll('.seg [data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+ const x=S.mode==='xfer';
+ $('#c-title').textContent=x?'Transfer stock':r?'Record a delivery':'Stocktake';
+ $('#c-sub').textContent=x?`Send stock from ${LOCN[S.loc]} to another outlet. It comes off ${LOCN[S.loc]} now and stays on hold until the other outlet ticks it as received. Change the location at the top to send or receive somewhere else.`:r?`Enter what arrived at ${LOCN[S.loc]}. It is added to stock on hand and taken off any open order.`:`Enter what you counted at ${LOCN[S.loc]}. It replaces the last count. Type 0 if an item has run out.`;
+ rHold(x);
+ $('#x-to').hidden=!x;if(x){$('#x-from').textContent=LOCN[S.loc];const dd=xDest();$('#x-dest').innerHTML=LOCS.filter(([k])=>k!==S.loc).map(([k,n])=>`<option value="${k}"${k===dd?' selected':''}>${esc(n)}</option>`).join('')}
+ $('#c-seg').hidden=x;$('#c-cats').innerHTML=catChips(S.cat,'ccat');if(document.activeElement!==$('#c-sup'))$('#c-sup').innerHTML=supOpts(S.csup);$('#c-qall').checked=S.qall;
+ const groups=[...new Set(S.items.filter(i=>i.cat===S.cat).map(i=>i.group))];S.cgroups=groups;
+ S.grp=S.grp.filter(g=>groups.includes(g));
+ const searching=!!S.q.trim()&&S.qall;
+ $('#c-grps').hidden=searching||groups.length<2;
+ $('#c-grps').innerHTML=`<button class="chip" type="button" data-gi="-1" aria-pressed="${!S.grp.length}">All</button>`+groups.map((g,k)=>`<button class="chip" type="button" data-gi="${k}" aria-pressed="${S.grp.includes(g)}">${esc(g)}</button>`).join('');
+ {const scope=scopeItems(),sc={need:0,out:0,old:0,ord:0};for(const i of scope){const s=cStat(i);for(const k in sc)if(s[k])sc[k]++}
+  const any=S.grp.length||S.cst||S.csup||S.q.trim();
+  $('#c-st').innerHTML='<span class="stl">Show</span>'+[['','All',scope.length],['need','To reorder',sc.need],['out','Out of stock',sc.out],['old',scope.length&&scope.every(daily)?'Not counted today':scope.some(daily)?'Due for a count':'Not counted in 7 days',sc.old],['ord','On order',sc.ord]].map(([k,l,n])=>`<button class="chip${k==='need'&&n?' need':''}" type="button" data-cst="${k}" aria-pressed="${S.cst===k}">${l}<span class="cn">${n}</span></button>`).join('')+(any?'<button class="linkbtn" type="button" data-cclear>Clear filters</button>':'')}
+ const list=visibleItems();
+ $('#wa-copy').textContent=`Copy blank list (${list.length})`;$('#wa-copy').disabled=!list.length;
+ const done=list.filter(i=>{const s=st0(S.loc,i.id);return s&&!stale(i,s.at)}).length;
+ $('#c-prog').innerHTML=list.length&&!r&&!x?`<div class="prog"><span>${done} of ${list.length} ${list.every(daily)?'counted today':list.some(daily)?'counted on time':'counted in the last 7 days'}</span><span class="pb"><i style="width:${(done/list.length*100).toFixed(1)}%"></i></span></div>`:'';
+ if(S.pendList&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#c-list'))return updateBar();
+ S.pendList=false;
+ let html=statusNote(),key='';
+ for(const i of list){const k=i.cat+'|'+i.group;if(k!==key){key=k;const n=list.filter(x=>x.cat===i.cat&&x.group===i.group).length;html+=`<div class="gh">${esc(searching?catTitle(i.cat)+' · '+i.group:i.group)}<span>${plural(n,'item','items')}</span></div>`}html+=rowHtml(i)}
+ if(!list.length&&S.items.length)html+=`<p class="note">${S.q.trim()&&!S.qall?`No match in ${esc(catTitle(S.cat))}. <button class="linkbtn" type="button" data-qall>Search all categories</button>`:(S.cst||S.csup||S.grp.length)?'No items match these filters. <button class="linkbtn" type="button" data-cclear>Clear filters</button>':searching?'No items match that search.':'No items in this category yet.'}</p>`;
+ $('#c-list').innerHTML=html;
+ updateBar();
+}
+function setDraft(id,v,input){const d=curDraft();if(v==='')delete d[id];else d[id]=v;if(input){input.value=v;input.closest('.row')?.classList.toggle('typed',v!=='')}saveDraft();updateBar()}
+function waText(){
+ const list=visibleItems(),r=S.mode==='recv';const title=S.q.trim()?`Search: ${S.q.trim()}`:catTitle(S.cat)+(S.grp.length?' · '+S.grp.join(', '):'');
+ const x=S.mode==='xfer';let t=`*${x?'Stock transfer':r?'Delivery received':'Stocktake'} · ${x?LOCN[S.loc]+' → '+LOCN[xDest()]:LOCN[S.loc]}*\n${title}\nType the number after each colon. Leave blank if ${x?'none to send':r?'none arrived':'not counted'}${r||x?'':'; 0 means none in stock'}.\n`,g='';
+ for(const i of list){if(i.group!==g){g=i.group;t+=`\n_${g}_\n`}t+=(i.code!==i.name?`${i.code} | ${i.name} | ${i.unit}: `:`${i.code} | ${i.unit}: `)+'\n'}
+ return t;
+}
+function parsePaste(text){
+ let hit=0;const miss=[],d=curDraft();
+ for(let line of text.split(/\r?\n/)){line=line.replace(/^\[[^\]]*\]\s*[^:|]*:\s*/,'');const m=line.match(/^\s*[*_•-]?\s*([^|]+?)\s*\|.*:\s*([0-9]+(?:[.,][0-9]+)?)\s*[*_]?\s*$/);if(!m)continue;const it=findCode(m[1]);if(!it){miss.push(m[1].trim());continue}d[it.id]=m[2].replace(',','.');hit++}
+ saveDraft();return{hit,miss};
+}
+function reviewDlg(){
+ if(S.ro||!db)return sendWa();
+ const ent=draftEntries(),r=S.mode==='recv';if(!ent.length)return;
+ if(S.mode==='xfer')return reviewX(ent);
+ const rows=ent.map(e=>{const i=S.byId[e.id],s=st0(S.loc,e.id),old=s?num(s.q):null;const nw=r?(old||0)+e.q:e.q;return `<tr><td><b>${esc(i.name)}</b><span class="sub">${esc(meta(i)||i.group)}</span></td><td class="n">${r?'+'+esc(fmtN(e.q)):''}</td><td class="n">${old==null?'new':esc(fmtN(old))} → <b>${esc(qu(nw,i.unit))}</b></td></tr>`}).join('');
+ openDlg(`<h2>${r?'Add':'Save'} ${plural(ent.length,'item','items')} at ${esc(LOCN[S.loc])}?</h2><p>${r?'Delivered quantities are added to stock on hand.':'These counts replace the last count for each item.'}</p><div class="scroll"><table><tbody>${rows}</tbody></table></div><div class="acts"><button class="btn danger" type="button" id="dlg-clear">Clear all</button><span class="sp"></span><button class="btn" data-close type="button">Keep editing</button><button class="btn pri" id="dlg-ok" type="button">${r?'Add to stock':'Submit counts'}</button></div>`,()=>{submit(ent)},e=>{if(e.target.closest('#dlg-clear')){S.draft[dk()]={};saveDraft();closeDlg();rCount();toast('Typed numbers cleared.')}});
+}
+/* The hold list: what this outlet has to tick, then what it sent that is still waiting. */
+function rx(h){return S.rx[h.id]||(S.rx[h.id]={})}
+const saveRx=()=>{if(S.holdQ){const live=new Set(S.holds.map(h=>h.id));for(const k in S.rx)if(!live.has(k))delete S.rx[k]}ls.set('rx',S.rx)};
+/* What is ticked on one transfer: {take:{id:qty}, bad:first problem}. */
+function rxTake(h){const d=S.rx[h.id]||{},take={};let bad='',n=0;for(const id of xIds(h)){const e=d[id];if(!e||!e.on)continue;n++;const q=e.q==null?xLeft(h,id):num(e.q);if(q==null||q<=0)bad=bad||`Type how many ${iName(id)} arrived, or untick it.`;else if(q>xLeft(h,id))bad=bad||`${iName(id)}: only ${qu(xLeft(h,id),iUnit(id))} sent. Ask ${LOCN[h.loc]} to send the extra as a new transfer.`;else take[id]=q}return{take,bad,n}}
+function holdFoot(h){const ids=xIds(h),t=rxTake(h),n=t.n,all=n===ids.length;const short=ids.some(id=>id in t.take&&t.take[id]<xLeft(h,id));
+ return `${ids.length>1?`<button class="btn" type="button" data-hall="${esc(h.id)}">${all?'Untick all':'Tick all'}</button>`:''}<span class="sp"></span><button class="btn pri" type="button" data-hok="${esc(h.id)}"${n?'':' disabled'}>${S.ro?'Send by WhatsApp':!n?'Confirm received':all?'Confirm received':`Confirm ${n} of ${ids.length} received`}</button>${n&&(!all||short)?`<span class="sub" style="flex-basis:100%;font-size:13px;color:var(--mute)">Anything not received stays on hold.</span>`:''}`}
+function rHold(x){
+ const inn=S.holds.filter(h=>h.to===S.loc),out=S.holds.filter(h=>h.loc===S.loc),b=$('#x-hold');b.hidden=!x||!(inn.length+out.length);if(b.hidden){b.innerHTML='';return}
+ const when=h=>`${fmtD(h.at)} ${fmtT(h.at)}${who(h.by)?' · '+who(h.by):''}`;
+ b.innerHTML=(inn.length?`<h2>Tick what arrived at ${esc(LOCN[S.loc])}</h2>`+inn.map(h=>{const d=S.rx[h.id]||{},ids=xIds(h),hid=esc(h.id);
+   return `<div class="hc in" data-h="${hid}"><div class="hh"><div><b>From ${esc(LOCN[h.loc])}</b><span class="sub">Sent ${esc(when(h))} · ${plural(ids.length,'item','items')}${h.gotAt?' still to come':''}</span></div></div>${ids.map(id=>{const e=d[id]||{},i=S.byId[id],L=xLeft(h,id),k=hid+'-'+esc(id);
+    return `<div class="hr${e.on?' on':''}"><label class="t" for="rt-${k}"><input type="checkbox" id="rt-${k}" data-rt="${esc(id)}"${e.on?' checked':''}><span>${esc(iName(id))}<span class="sub">${esc([i?meta(i):'','sent '+qu(L,iUnit(id))].filter(Boolean).join(' · '))}</span></span></label><span class="g"><input id="rq-${k}" data-rq="${esc(id)}" inputmode="decimal" autocomplete="off" value="${esc(e.q??L)}" aria-label="How many ${esc(iName(id))} arrived"${e.on?'':' disabled'}> of ${esc(fmtN(L))}</span></div>`}).join('')}<div class="hf">${holdFoot(h)}</div></div>`}).join(''):'')
+  +(out.length?`<h2>On hold, sent from ${esc(LOCN[S.loc])}</h2>`+out.map(h=>`<div class="hc" data-h="${esc(h.id)}"><div class="hh"><div><b>Waiting for ${esc(LOCN[h.to])} to tick</b><span class="sub">Sent ${esc(when(h))}${h.gotAt?' · part received '+esc(fmtD(h.gotAt)):''}</span></div>${S.ro?'':`<button class="btn sm" type="button" data-hback="${esc(h.id)}">Cancel transfer</button>`}</div><div class="hl">${xIds(h).map(id=>`${esc(iName(id))} <b>${esc(qu(xLeft(h,id),iUnit(id)))}</b>`).join(', ')}</div></div>`).join(''):'')
+  +(x?`<h2>Send stock</h2>`:'');
+}
+/* Items whose outlet was counted after the transfer was sent: that count may already include (or leave out) these goods. */
+const countedSince=(h,loc,ids)=>{const m={};for(const l of S.log)if((l.type||'count')==='count'&&l.loc===loc&&(+l.at||0)>(+h.at||0))for(const id of ids)if(l.items&&id in l.items&&!(m[id]>l.at))m[id]=+l.at;return m};
+function recvHold(h){
+ const t=rxTake(h);if(t.bad){toast(t.bad);return}const ids=Object.keys(t.take);if(!ids.length)return;
+ if(S.ro||!db){copyText(`*Transfer received · ${LOCN[h.loc]} → ${LOCN[h.to]}*\nSent ${fmtD(h.at)} ${fmtT(h.at)}\n\n`+ids.map(id=>`${iName(id)}: ${fmtN(t.take[id])}${t.take[id]<xLeft(h,id)?` of ${fmtN(xLeft(h,id))}`:''} ${iUnit(id)}`).join('\n')+'\n\nPlease tick these as received in Peace Group Stock → Transfer.','Copied. Paste it into the WhatsApp group.');return}
+ const c=countedSince(h,h.to,ids),cs=Object.keys(c);if(!cs.length){settleX(h,t.take,false,new Set());return}
+ const T=LOCN[h.to];
+ openDlg(`<h2>Were these in the last count?</h2><p>${esc(T)} counted ${plural(cs.length,'item','items')} after this transfer was sent. If the goods had already arrived and were counted, adding them again would double them.</p><div class="scroll"><table><tbody>${cs.map(id=>`<tr><td><b>${esc(iName(id))}</b><span class="sub">Counted ${esc(fmtN(num(st0(h.to,id)?.q)))} on ${esc(fmtD(c[id])+' '+fmtT(c[id]))}</span></td><td class="n">+${esc(qu(t.take[id],iUnit(id)))}</td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn" data-close type="button">Go back</button><span class="sp"></span><button class="btn" type="button" id="hx-in">Already counted, don’t add</button><button class="btn pri" id="dlg-ok" type="button">Not counted yet, add them</button></div>`,()=>{settleX(h,t.take,false,new Set())},e=>{if(e.target.closest('#hx-in')){closeDlg();settleX(h,t.take,false,new Set(cs))}});
+}
+function backHold(h){
+ const take={};for(const id of xIds(h))take[id]=xLeft(h,id);const ids=Object.keys(take),F=LOCN[h.loc],c=countedSince(h,h.loc,ids),cs=Object.keys(c);
+ openDlg(`<h2>Cancel this transfer?</h2><p>${plural(ids.length,'item goes','items go')} back into stock at ${esc(F)}, and ${esc(LOCN[h.to])} no longer sees ${ids.length===1?'it':'them'}.</p>${cs.length?`<label class="ck"><input type="checkbox" id="hx-sk"> <span>${esc(F)} was counted after this was sent (${esc(cs.slice(0,3).map(iName).join(', '))}${cs.length>3?` and ${cs.length-3} more`:''}). Tick this if that count already includes ${cs.length===1?'it':'them'}, so ${cs.length===1?'it is':'they are'} not added twice.</span></label>`:''}<div class="acts"><button class="btn" data-close type="button">Keep on hold</button><span class="sp"></span><button class="btn danger" id="dlg-ok" type="button">Cancel transfer</button></div>`,()=>{settleX(h,take,true,new Set($('#hx-sk')?.checked?cs:[]))});
+}
+/* Close all or part of a transfer: add it at the receiver, or put it back at the sender. The log entry is re-read and marked first, so two phones can't add the same goods twice. */
+let xBusy=false;
+async function settleX(h,take,back,skip){
+ if(!needDb()||xBusy)return;xBusy=true;
+ const ref=db.doc('log/'+h.id),L=back?h.loc:h.to,key=back?'back':'got',at=Date.now(),by=S.me||null;
+ try{
+  const s=await ref.get(),c=s.exists?s.data():null;
+  if(!c||c.st!=='hold'||Object.entries(take).some(([id,q])=>q>xLeft(c,id))){toast('Not saved: this transfer was just changed on another device. Check the list again.');return}
+  const cur=(await db.doc('stock/'+L).get()).data()?.items||{},m={},pm={},ti={},pt={};
+  for(const[id,q]of Object.entries(take)){const o=cur[id]||null;m[id]=r3((num(c[key]?.[id])||0)+q);pm[id]=num(c[key]?.[id]);
+   const add=back?(c.took&&num(c.took[id])!=null?Math.min(q,num(c.took[id])):0):q;if(skip.has(id)||!add)continue;
+   pt[id]=o?{...clone(o),kind:o.kind||'count'}:null;ti[id]={q:r3((o&&num(o.q)||0)+add),at,by,kind:'xfer'}}
+  const nx={...c,[key]:{...(c[key]||{}),...m}},open=xIds(nx).length>0,st=open?'hold':Object.values(nx.got||{}).some(v=>num(v)>0)?'done':'back';
+  const undoLog={st:'hold',[key]:pm,[key+'At']:c[key+'At']||null,[key+'By']:c[key+'By']||null};
+  await writeMerge('log/'+h.id,{st,[key]:m,[key+'At']:at,[key+'By']:by});
+  if(Object.keys(ti).length)try{await writeMerge('stock/'+L,{items:ti})}catch(e){try{await writeMerge('log/'+h.id,undoLog)}catch(_){}throw e}
+  const n=Object.keys(take).length,old=S.rx[h.id];if(old&&!back){for(const id in take)delete old[id];saveRx()}render();
+  toast(back?`Cancelled. ${plural(n,'item is','items are')} back at ${LOCN[L]}.`:`Received ${plural(n,'item','items')} at ${LOCN[L]}.${open?' The rest stays on hold.':''}`,{label:'Undo',fn:async()=>{try{
+   const z=(await ref.get()).data();if(!z||z[key+'At']!==at){toast('Can’t undo: this transfer has changed since.');return}
+   if(Object.keys(pt).length)await writeMerge('stock/'+L,{items:pt});await writeMerge('log/'+h.id,undoLog);toast('Undone. It is on hold again.')}catch(e){toast(writeErr(e))}}});
+ }catch(e){toast(writeErr(e))}finally{xBusy=false}
+}
+function xPlan(ent,from,to){return ent.map(e=>{const i=S.byId[e.id],a=st0(from,e.id),b=st0(to,e.id),fq=a?num(a.q):null,tq=b?num(b.q):null;return{e,i,fq,tq,fn:fq==null?null:Math.max(0,fq-e.q),tn:(tq||0)+e.q,short:fq!=null&&e.q>fq}})}
+function reviewX(ent){
+ const from=S.loc,to=xDest(),P=xPlan(ent,from,to);
+ const rows=P.map(p=>`<tr><td><b>${esc(p.i.name)}</b><span class="sub">${esc(meta(p.i)||p.i.group)}</span>${p.fq==null?`<span class="xwarn">Not counted at ${esc(LOCN[from])}, so its stock there is left as it is.</span>`:p.short?`<span class="xwarn">${esc(LOCN[from])} only has ${esc(fmtN(p.fq))} counted. It will show 0 there.</span>`:''}</td><td class="n"><b>${esc(qu(p.e.q,p.i.unit))}</b></td><td class="n">${esc(short(from))}: ${p.fq==null?'–':`${esc(fmtN(p.fq))} → ${esc(fmtN(p.fn))}`}</td></tr>`).join('');
+ const warn=P.some(p=>p.short||p.fq==null);
+ openDlg(`<h2>Send ${plural(ent.length,'item','items')} from ${esc(LOCN[from])} to ${esc(LOCN[to])}?</h2><p>Stock comes off ${esc(LOCN[from])} now and stays on hold. It is added to ${esc(LOCN[to])} when they tick it as received.${warn?' <b>Check the notes in red.</b>':''}</p><div class="scroll"><table><tbody>${rows}</tbody></table></div><div class="acts"><button class="btn danger" type="button" id="dlg-clear">Clear all</button><span class="sp"></span><button class="btn" data-close type="button">Keep editing</button><button class="btn pri" id="dlg-ok" type="button">Send</button></div>`,()=>{submitX(ent,from,to)},e=>{if(e.target.closest('#dlg-clear')){S.draft[dk()]={};saveDraft();closeDlg();rCount();toast('Typed numbers cleared.')}});
+}
+async function submitX(ent,from,to){
+ if(!needDb()||xBusy)return;xBusy=true;
+ const at=Date.now(),by=S.me||null,P=xPlan(ent,from,to),fi={},pf={},took={},logItems={};
+ for(const p of P){const id=p.e.id,a=st0(from,id);logItems[id]=p.e.q;
+  if(p.fq!=null){pf[id]={...clone(a),kind:a.kind||'count'};fi[id]={q:p.fn,at,by,kind:'xfer'};took[id]=r3(p.fq-p.fn)}}
+ try{
+  const ref=await db.collection('log').add({loc:from,to,at,by,type:'xfer',st:'hold',n:ent.length,items:logItems,took});
+  if(Object.keys(fi).length)try{await writeMerge('stock/'+from,{items:fi})}catch(e){try{await ref.delete()}catch(_){}throw e}
+  const d=S.draft[from+'|xfer']||{};for(const e of ent)delete d[e.id];saveDraft();render();
+  toast(`Sent ${plural(ent.length,'item','items')}. On hold until ${LOCN[to]} ticks ${ent.length===1?'it':'them'}.`,{label:'Undo',fn:async()=>{try{const z=(await ref.get()).data();if(!z||z.st!=='hold'||[z.got,z.back].some(o=>Object.values(o||{}).some(v=>num(v)>0))){toast(`Can’t undo: ${LOCN[to]} has already ticked this.`);return}await ref.delete();if(Object.keys(pf).length)await writeMerge('stock/'+from,{items:pf});const dd=S.draft[from+'|xfer']||(S.draft[from+'|xfer']={});for(const e of ent)dd[e.id]=String(e.q);saveDraft();render();toast('Undone. Your numbers are back in the boxes.')}catch(e){toast(writeErr(e))}}});
+ }catch(e){toast(writeErr(e))}finally{xBusy=false}
+}
+async function submit(ent){
+ if(!needDb())return;
+ const loc=S.loc,r=S.mode==='recv',at=Date.now(),by=S.me||null,items={},prev={},ords={},prevO={},logItems={};
+ for(const e of ent){const s=st0(loc,e.id);prev[e.id]=s?{...clone(s),kind:s.kind||'count'}:null;const old=s?num(s.q):null;items[e.id]={q:r?(old||0)+e.q:e.q,at,by,kind:r?'recv':'count'};logItems[e.id]=e.q;
+  /* A delivery closes the open order here first. An item kept as one total may have been ordered under another outlet, so what is left closes orders there. */
+  if(r){let left=e.q;const take=L=>{const o=S.orders[L]?.[e.id];if(!o||!(num(o.q)>0)||left<=0)return;(prevO[L]||(prevO[L]={}))[e.id]=clone(o);const rem=num(o.q)-left;left=Math.max(0,-rem);(ords[L]||(ords[L]={}))[e.id]=rem>0?{...o,q:rem}:null};
+   take(loc);const it=S.byId[e.id];if(it&&totalOnly(it))for(const[L]of LOCS)if(L!==loc)take(L)}}
+ try{
+  await writeMerge('stock/'+loc,{items});
+  for(const L in ords){try{await writeMerge('orders/'+L,{items:ords[L]})}catch(e){}}
+  let logRef=null;try{logRef=await db.collection('log').add({loc,at,by,type:r?'recv':'count',n:ent.length,items:logItems})}catch(e){}
+  const d=S.draft[loc+'|'+S.mode]||{};for(const e of ent)delete d[e.id];saveDraft();render();
+  toast(`${r?'Added':'Saved'} ${plural(ent.length,'item','items')} at ${LOCN[loc]}.`,{label:'Undo',fn:async()=>{try{await writeMerge('stock/'+loc,{items:prev});for(const L in prevO)await writeMerge('orders/'+L,{items:prevO[L]});if(logRef)await logRef.delete();const dd=S.draft[loc+'|'+(r?'recv':'count')]||(S.draft[loc+'|'+(r?'recv':'count')]={});for(const e of ent)dd[e.id]=String(e.q);saveDraft();render();toast('Undone. Your numbers are back in the boxes.')}catch(e){toast(writeErr(e))}}});
+ }catch(e){toast(writeErr(e))}
+}
+
+/* ---------- Reorder ---------- */
+function elsewhere(i,loc){const out=[];for(const[L,name]of LOCS){if(L===loc)continue;const s=st0(L,i.id),q=s?num(s.q):null;if(!q||q<=0)continue;const lv=S.levels[L]?.[i.id]||{},keep=num(lv.par)??num(lv.min);if(keep==null)out.push(`${name}: ${fmtN(q)} on hand`);else if(q>keep)out.push(`${name}: ${fmtN(q-keep)} spare`)}return out.join(', ')}
+const adjKey=(loc,id)=>loc+'|'+id;
+function orderQty(r,loc){const a=S.adj[adjKey(loc,r.i.id)];return a!=null&&a!==''?num(a):r.need}
+function rPlan(){
+ const loc=S.loc,L=LOCN[loc],rows=S.items.map(i=>planLoc(i,loc));
+ const by={need:0,ordered:0,ok:0,nolevel:0,none:0};rows.forEach(r=>by[r.st]++);
+ const isOrd=r=>r.oq>0||r.st==='ordered',onOrd=rows.filter(isOrd).length,outN=rows.filter(r=>r.st==='nolevel'&&r.q!=null&&r.q<=0).length;
+ const old=rows.filter(r=>r.at&&ago(r.at)>=14).length,lastAt=rows.reduce((m,r)=>Math.max(m,r.at),0),counted=rows.filter(r=>r.q!=null).length;
+ $('#p-title').textContent=!S.items.length?'Stock at one outlet':by.need?`${plural(by.need,'item','items')} to reorder at ${L}`:!counted?`Nothing counted yet at ${L}`:`Nothing to reorder at ${L}`;
+ $('#p-sub').innerHTML=!counted?`Count stock first under <a href="#count">Count</a>.`:`How stock at <b>${esc(L)}</b> compares with its keep-stock levels. Change the outlet at the top of the page. Items with one keep-stock level for all outlets together are judged on the total at every outlet. To place an order, use <b>Supplier order</b>.`;
+ const K=[['need','To reorder'],['ordered','On order'],['ok','Stock OK'],['nolevel','No keep-stock level'],['none','Not counted']];
+ $('#p-kpis').innerHTML=K.map(([k,l])=>`<button class="kpi k-${k}" type="button" data-pf="${k}" aria-pressed="${S.pf===k}"><b>${k==='ordered'?onOrd:by[k]}</b><span>${l}${k==='nolevel'&&outN?` · <span class="warn">${outN} out of stock</span>`:''}</span></button>`).join('')+`<div class="kpi static"><b>${lastAt?esc(fmtD(lastAt)):'–'}</b><span>Last count here${old?` · ${old} over 14 days old`:''}</span></div>`;
+ $('#p-health').innerHTML=S.cats.filter(c=>c.n).map(c=>{const cr=rows.filter(r=>r.i.cat===c.key),n=cr.length,b={need:0,ordered:0,ok:0,nolevel:0,none:0};cr.forEach(r=>b[r.st]++);const seg=['need','ordered','ok','nolevel','none'].filter(k=>b[k]).map(k=>`<i class="s-${k}" style="width:${(b[k]/n*100).toFixed(2)}%"></i>`).join('');const lab=b.need?`<em class="r">${b.need} to reorder</em>`:b.none===n?'<em>Not counted</em>':`<em>${b.ordered?b.ordered+' on order':!b.ok&&b.nolevel?'No level here':b.none?b.none+' not counted':'All fine'}</em>`;return `<button class="hrow" type="button" data-pcat="${esc(c.key)}" aria-pressed="${S.pcat===c.key}"><strong>${esc(c.title)}</strong><span class="hbar">${seg}</span>${lab}</button>`}).join('')||statusNote();
+ const F={need:'To reorder',ordered:'On order',ok:'Stock OK',nolevel:'Counted, no keep-stock level',none:'Not counted yet'};
+ $('#p-lt').innerHTML=esc(F[S.pf])+(S.pcat?`<span class="tag">${esc(catTitle(S.pcat))}<button type="button" data-pclear aria-label="Show all categories">✕</button></span>`:'');
+ const vis=rows.filter(r=>(S.pf==='ordered'?isOrd(r):r.st===S.pf)&&(!S.pcat||r.i.cat===S.pcat));
+ if(S.pf==='nolevel')vis.sort((a,b)=>(a.q<=0?0:1)-(b.q<=0?0:1));
+ $('#p-acts').hidden=!(S.pf==='need'&&vis.length);$('#p-order').textContent=`Order for ${L}`;
+ if(!vis.length){const e={need:counted?'Nothing needs ordering right now.':'Nothing can be flagged until stock is counted.',ordered:'Nothing is on order. After you copy a supplier order, press “Mark as ordered” so it isn’t ordered twice.',ok:'No items are at their keep-stock level yet.',nolevel:'Every counted item has a keep-stock level.',none:'Everything here has been counted.'}[S.pf];$('#p-table').innerHTML=statusNote()||`<p class="note">${e}</p>`;return}
+ let star=false,g='';
+ const body=vis.map(r=>{const i=r.i,ta=r.ta;let h='';if(i.cat!==g&&!S.pcat){g=i.cat;h=`<tr class="gr"><th colspan="6">${esc(catTitle(g))}</th></tr>`}
+  const lv=ta?fmtN(ta.tgt)+' for all outlets':r.tgt==null?'not set':(r.par!=null?fmtN(r.par):(star=true,fmtN(r.tgt)+'*'))+(r.min!=null?` (reorder at ${fmtN(r.min)})`:'');
+  const hand=r.q!=null?`${esc(qu(r.q,i.unit))}${r.q<=0&&!ta&&r.tgt==null?' <span class="warn">out</span>':''}<span class="sub">${esc(fmtD(r.at))}${r.iq?' · '+esc(fmtN(r.iq))+' on the way':''}${ta?' · all outlets '+esc(fmtN(ta.q)):''}</span>`:`–<span class="sub">not counted${ta&&ta.q!=null?' · all outlets '+esc(fmtN(ta.q)):''}</span>`;
+  const sug=r.st==='need'&&r.need>0?`<span class="ordq">${esc(qu(r.need,i.unit))}</span>${ta?'<span class="sub">for all outlets</span>':''}`:'–';
+  const oqAll=ta?ta.oq:r.oq;
+  const ooCell=oqAll?`<span><span class="oo">${esc(fmtN(oqAll))}</span> <span class="sub">${ta?'for all outlets':'since '+esc(fmtD(r.oat))}</span>${r.oq?` <button class="btn sm" type="button" data-unorder="${esc(i.id)}" aria-label="Cancel the order for ${esc(i.code)} at ${esc(L)}">Cancel</button>`:''}</span>`:'–';
+  return h+`<tr><td><b>${esc(i.name)}</b><span class="sub">${esc((i.code!==i.name?i.code+' · ':'')+i.group)}</span></td><td class="n" data-l="On hand"><span>${hand}</span></td><td class="n" data-l="Keep stock">${esc(lv)}</td><td class="n" data-l="On order">${ooCell}</td><td class="n" data-l="Suggested order">${sug}</td><td data-l="Elsewhere">${esc(elsewhere(i,loc))||'–'}</td></tr>`}).join('');
+ $('#p-table').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Item</th><th class="n">On hand</th><th class="n">Keep stock</th><th class="n">On order</th><th class="n">Suggested order</th><th>Elsewhere</th></tr></thead><tbody>${body}</tbody></table></div>`+(star?'<p class="foot">* No keep-stock level set, so the planner orders up to twice the reorder point.</p>':'')+(S.pf==='need'?`<p class="foot">To order these, press <b>Order for ${esc(L)}</b>. It opens the supplier order for this outlet, where you can change the numbers and copy the message.</p>`:'')+(S.pf==='nolevel'&&outN?`<p class="foot">Items marked <span class="warn">out</span> have run out here but have no keep-stock level, so they are never ordered. Set a level under <a href="#levels">Levels</a>, or add them to a supplier order by hand.</p>`:'');
+}
+function orderHere(){const loc=S.loc;S.out=[loc];resetPk();ls.set('out',S.out);S.pm='sup';ls.set('pm2','sup');S.sup=null;ls.set('sup',null);render();window.scrollTo(0,0);toast(`Showing the order for ${LOCN[loc]} only. Tick the other outlets to add theirs.`)}
+
+
+
+/* ---------- Supplier order (all locations) ---------- */
+const supOf=i=>i.sup||'';
+/* Supplier filter (Dec 2026): S.sup is null (all suppliers) or a list of the suppliers picked; '' is "No supplier". */
+const supIn=s=>S.sup==null||S.sup.includes(s);
+const supOne=()=>S.sup!=null&&S.sup.length===1;
+const supNames=()=>S.sup==null?'':S.sup.filter(Boolean).join(', ');
+const selOuts=()=>LOCS.filter(([k])=>S.out.includes(k));
+const iLabel=i=>i.code+(i.desc?' | '+i.desc:'')+(i.name!==i.code?' | '+i.name:'');
+const iShort=i=>i.code+(i.name!==i.code?' '+i.name:'');
+/* An item kept as one total for all outlets starts its order at Peace HQ for aircon, and at Alpha Axis for everything else. */
+const anchorOf=(i,outs)=>i.cat!=='ac'&&outs.some(([k])=>k==='alpha')?'alpha':outs[0]?.[0];
+const OIX=Object.fromEntries(LOCS.map(([k],x)=>[k,x]));
+const whole=v=>{const n=num(v);return n==null?0:Math.max(0,Math.floor(n))};
+const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDay=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?fmtD(new Date(+m[1],+m[2]-1,+m[3]).getTime()):String(s||'')};
+
+/* ---------- Package deals ----------
+   Stored in levels/packages (editors only) as {packages:{id:{name,items,buy,free,freeItem,on,until,ref}}}.
+   Buy `buy` sets of any mix of `items`, get `free` sets of `freeItem` free, per package. */
+function parseDeals(){
+ const list=[],day=localDay();
+ for(const[id,d]of Object.entries(S.pkRaw||{})){if(!d||typeof d!=='object')continue;
+  const all=(Array.isArray(d.items)?d.items:[]).map(String).filter(Boolean),items=[...new Set(all.filter(m=>S.byId[m]))],miss=all.filter(m=>!S.byId[m]);
+  const buy=num(d.buy),free=d.free==null||d.free===''?0:num(d.free),fi=d.freeItem?String(d.freeItem):'',until=d.until?String(d.until):'';
+  const o={id,name:String(d.name||'').trim()||'Package deal',items,all,miss,buy,free,freeItem:fi,on:d.on!==false,until,ref:d.ref?String(d.ref).trim():'',clash:[]};
+  o.why=!o.on?'off':until&&until<day?'ended':!Number.isInteger(buy)||buy<1||!Number.isInteger(free)||free<0||free>=buy?'bad':!items.length?'empty':free>0&&!items.includes(fi)?'nofree':'';
+  list.push(o)}
+ list.sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+ S.dealDay=day;S.deals=list;S.dealById={};S.dealOf={};
+ list.forEach((d,x)=>{d.rank=x;S.dealById[d.id]=d;d.ix=Object.fromEntries(d.items.map((m,j)=>[m,j]));d.active=!d.why;if(!d.active)return;
+  /* A model can be in one deal at a time: the first deal by name keeps it. */
+  if(d.free>0&&S.dealOf[d.freeItem]){d.active=false;d.why='clash';d.clash.push(d.freeItem);return}
+  for(const m of d.items){if(S.dealOf[m])d.clash.push(m);else S.dealOf[m]=d.id}
+  if(!d.items.some(m=>S.dealOf[m]===d.id)){d.active=false;d.why='clash'}});
+}
+const dUnit=d=>S.byId[d.items[0]]?.unit||'sets';
+const cellEnd=c=>(c.has||0)+c.oo+(c.box||0)+c.foc;
+/* Fill the lowest cover first: (ending+1)/keep, then the bigger keep, then deal order, then outlet order. Trim the highest (ending-1)/keep first. Cross-multiplied so ties are exact. */
+const addCmp=(a,b)=>(cellEnd(a)+1)*b.keep-(cellEnd(b)+1)*a.keep||b.keep-a.keep||a.mi-b.mi||a.oi-b.oi;
+const cutCmp=(a,b)=>(cellEnd(b)-1)*a.keep-(cellEnd(a)-1)*b.keep||b.keep-a.keep||b.mi-a.mi||b.oi-a.oi;
+function dealCells(d,outs){
+ const cells=[];
+ for(const m of d.items){if(S.dealOf[m]!==d.id)continue;const i=S.byId[m],ta=totalOnly(i),first=anchorOf(i,outs);
+  for(const[o]of outs){const p=plan(i,o),anchor=!ta||o===first,a=S.adj[adjKey(o,m)],t=a!=null&&a!=='';
+   /* Today's suggestion: need below keep stock, '?' when the outlet keeps it but hasn't counted it, else 0. */
+   const sug=ta?(anchor&&ta.st==='need'?ta.need:0):p.st==='need'?p.need:p.st==='none'&&p.tgt>0?null:0;
+   const has=ta?ta.q:p.q==null?null:p.q+p.iq,keep=(ta?num(ta.tgt):p.tgt)||0,oo=(ta?ta.oq:p.oq)||0;
+   cells.push({m,o,i,p,ta:!!ta,anchor,mi:d.ix[m],oi:OIX[o],sug,has,keep,oo,t,box:t?whole(a):sug,fill:0,trim:0,foc:0,flex:!t&&sug!=null&&anchor&&keep>0&&has!=null})}}
+ return cells;
+}
+function dealPlan(d,outs,kWant){
+ const cells=dealCells(d,outs),r={d,cells,N:0,k:0,kStar:0,T:0,F:0,fo:null,paid:0,short:0,loose:0,over:0,fill:0,trim:0,unk:0};
+ for(const c of cells){r.N+=c.sug||0;if(c.box==null)r.unk++}
+ /* Suggest a package when the extra sets to buy are no more than the free sets it brings. */
+ r.kStar=Math.floor(r.N/(d.buy-d.free));
+ const pk=S.pk[d.id];r.k=Math.max(0,Math.min(20,kWant!=null?kWant:pk!=null?pk:r.kStar));
+ const sum=()=>cells.reduce((s,c)=>s+(c.box||0),0);
+ if(!r.k){r.paid=sum();return r}
+ r.T=r.k*d.buy;r.F=r.k*d.free;
+ if(r.F>0){
+  /* All free sets go to one outlet: the one staff picked, else the one that needs the free model most. */
+  const fc=cells.filter(c=>c.m===d.freeItem),pf=S.pfree[d.id];let fo=null;
+  if(pf&&fc.some(c=>c.o===pf))fo=pf;
+  else{let b=null;for(const c of fc)if(c.sug>0&&(!b||c.sug>b.sug))b=c;
+   if(!b)for(const c of fc)if(c.anchor&&c.keep>0&&c.has!=null&&(!b||addCmp(c,b)<0))b=c;
+   if(b)fo=b.o;else{const by={};for(const c of cells)by[c.o]=(by[c.o]||0)+(c.box||0);for(const[o]of outs)if(by[o]>0&&(fo==null||by[o]>by[fo]))fo=o;fo=fo||outs[0][0]}}
+  r.fo=fo;const c=fc.find(x=>x.o===fo);
+  if(c){c.foc=r.F;const x=c.ta?fc.find(y=>y.anchor):c;if(x&&x.flex)x.box=Math.max(0,x.box-r.F)}}
+ let P=sum();
+ while(P<r.T){let b=null;for(const c of cells)if(c.flex&&(!b||addCmp(c,b)<0))b=c;if(!b)break;b.box++;b.fill++;P++}
+ if(P>r.T&&S.fit[d.id])while(P>r.T){let b=null;for(const c of cells)if(c.flex&&c.box>=1&&(!b||cutCmp(c,b)<0))b=c;if(!b)break;b.box--;b.trim++;P--}
+ r.paid=P;r.short=Math.max(0,r.T-P);r.loose=Math.max(0,P-r.T);
+ const seen={};
+ for(const c of cells){r.fill+=c.fill;r.trim+=c.trim;
+  if(c.ta){if(seen[c.m])continue;seen[c.m]=1;const cs=cells.filter(y=>y.m===c.m),add=cs.reduce((s,y)=>s+(y.box||0)+y.foc,0);if(add){const base=(c.has||0)+c.oo;r.over+=c.keep>0?Math.max(0,base+add-Math.max(c.keep,base)):cs.reduce((s,y)=>s+y.foc,0)}continue}
+  const add=(c.box||0)+c.foc;if(!add)continue;if(c.keep>0){const base=(c.has||0)+c.oo;r.over+=Math.max(0,base+add-Math.max(c.keep,base))}else r.over+=c.foc}
+ return r;
+}
+
+function supAll(){
+ if(S.dealDay&&S.dealDay!==localDay())parseDeals();
+ const outs=selOuts(),rows=[];
+ for(const i of S.items){const per={},first=anchorOf(i,outs),ta=totalOnly(i),need=ta?ta.st==='need':false,extra=S.extra.includes(i.id);let any=extra,tot=0,unk=0;
+  for(const[k]of outs){const p=plan(i,k),a=S.adj[adjKey(k,i.id)],has=a!=null&&a!=='';const lvNeed=p.st==='need',unc=p.st==='none'&&p.tgt>0;
+   const q=has?num(a):ta?(need&&k===first?ta.need:0):(lvNeed?p.need:unc?null:0),show=(ta?need:lvNeed||unc)||(has&&num(a)>0);
+   /* An outlet with no keep-stock level and nothing on hand or on order doesn't stock the item: its box is dimmed. */
+   const rel=!!ta||extra||has||p.tgt>0||(p.q!=null&&p.q>0)||p.oq>0;
+   per[k]={p,q,show,rel};if(show)any=true;if(q>0)tot+=q;else if(q==null&&show)unk++}
+  if(any)rows.push({i,per,tot,unk,ta,extra})}
+ /* Package deals: their models are rounded to whole packages and get the free sets. */
+ S.dp={};if(!outs.length)return rows;
+ const byId={};for(const r of rows)byId[r.i.id]=r;
+ for(const d of S.deals){if(!d.active)continue;
+  const dp=dealPlan(d,outs),models=d.items.filter(m=>S.dealOf[m]===d.id);
+  dp.show=dp.k>0||models.some(m=>byId[m]);S.dp[d.id]=dp;if(!dp.show)continue;
+  if(!dp.k){for(const m of models)if(byId[m])byId[m].deal=d.id;continue}
+  for(const m of models){const cs=dp.cells.filter(c=>c.m===m);let r=byId[m];
+   if(!r){if(!cs.some(c=>c.keep>0||c.t||c.foc>0||c.oo>0||(c.has!=null&&c.has>0)))continue;
+    const i=S.byId[m];r=byId[m]={i,per:{},tot:0,unk:0,ta:totalOnly(i),extra:S.extra.includes(m)};rows.push(r)}
+   r.deal=d.id;r.tot=0;r.unk=0;r.free=0;
+   for(const c of cs){const p=c.p,rel=!!r.ta||r.extra||c.t||p.tgt>0||(p.q!=null&&p.q>0)||p.oq>0||c.foc>0;
+    r.per[c.o]={p,q:c.box,show:true,rel,foc:c.foc,cell:c};if(c.box>0)r.tot+=c.box;else if(c.box==null)r.unk++;r.free+=c.foc}
+   r.zero=!r.tot&&!r.free&&!r.unk}}
+ return rows;
+}
+const rowRank=r=>{const d=r.deal&&S.dealById[r.deal];return d?d.rank*1e3+(d.ix[r.i.id]??999):1e6+(r.i.ix||0)};
+function supVisible(all){const rows=(all||supAll()).filter(r=>supIn(supOf(r.i)));rows.sort((a,b)=>{if(!supOne()){const x=supOf(a.i),y=supOf(b.i);if(x!==y)return !x?1:!y?-1:x.localeCompare(y)}return rowRank(a)-rowRank(b)});return rows}
+const visDeals=rows=>[...new Set(rows.map(r=>r.deal).filter(Boolean))].map(id=>S.dp[id]).filter(dp=>dp&&dp.k>0);
+function unitSum(list){const t={};for(const[u,q]of list)t[u]=(t[u]||0)+q;return Object.entries(t).map(([u,q])=>qu(q,u)).join(' · ')}
+const totTxt=r=>r.tot>0?qu(r.tot,r.i.unit):r.unk?'?':'0';
+function boxCls(r,k){const c=r.per[k],x=c.cell;return 'lv'+(c.rel?'':' dim')+(x&&x.fill?' fl':'')+(x&&x.trim?' cut':'')+(x&&x.t?' ch':'')}
+function boxSub(r,k){const c=r.per[k],p=c.p,x=c.cell;
+ let h=esc([p.q==null?'not counted':'has '+fmtN(p.q),!r.ta&&p.tgt!=null?'keeps '+fmtN(p.tgt):'',p.iq?fmtN(p.iq)+' on the way':'',p.oq?fmtN(p.oq)+' on order':''].filter(Boolean).join(' · '));
+ if(x){const e=cellEnd(x);if((x.box||0)+x.foc>0&&!x.ta&&x.keep>0&&e!==x.keep)h+=' · ends '+esc(fmtN(e));
+  if(x.fill)h+=` · <span class="cu">+${x.fill} to fill</span>`;if(x.trim)h+=` · <span class="rd">−${x.trim} left out</span>`;if(x.t)h+=' · your number'}
+ return h}
+function supCell(r,k){const c=r.per[k],a=S.adj[adjKey(k,r.i.id)],has=a!=null&&a!=='';const val=has?a:(c.q==null||c.q===0?'':c.q);
+ const at=`id="sq-${esc(k)}-${esc(r.i.id)}" data-sq="${esc(k)}" data-id="${esc(r.i.id)}"${r.deal?` data-deal="${esc(r.deal)}" inputmode="numeric"`:' inputmode="decimal"'} autocomplete="off" value="${esc(val)}" aria-label="${esc(LOCN[k])} quantity for ${esc(r.i.code)}"`;
+ if(!c.rel)return `<input class="lv dim" ${at} placeholder="–">`;
+ return `<input class="${boxCls(r,k)}" ${at} placeholder="${c.q==null?'?':'0'}"><span class="sub">${boxSub(r,k)}</span>`}
+function dealStatus(dp){const d=dp.d,u=dUnit(d),id=esc(d.id),pk=plural(dp.k,'package','packages');
+ if(!dp.k)return{cls:'',h:esc(`Not as a package: ${qu(dp.paid,u)} at normal price, no free ${u}.`)};
+ if(dp.short)return{cls:'bad',h:`✕ ${esc(fmtN(dp.paid))} of ${esc(fmtN(dp.T))} paid · ${esc(fmtN(dp.short))} short. <button class="linkbtn" type="button" data-pkfillit="${id}">Let the page fill it</button> · <button class="linkbtn" type="button" data-pkzero="${id}">Order without the package</button>`};
+ const t=[dp.loose?`${fmtN(dp.paid)} paid = ${pk} + ${qu(dp.loose,u)} at normal price`:`✓ ${fmtN(dp.paid)} paid = ${pk}`];
+ if(dp.F)t.push(`${fmtN(dp.F)} free → ${LOCN[dp.fo]||dp.fo}`);
+ t.push(`${qu(dp.paid+dp.F,u)} arrive`);if(dp.over)t.push(`${fmtN(dp.over)} above keep stock`);
+ let h=esc(t.join(' · '));
+ if(dp.trim){const cs=dp.cells.filter(c=>c.trim);h+=esc(` · ${fmtN(dp.trim)} left out (${cs.slice(0,2).map(c=>`${LOCN[c.o]} ${c.i.code} ends ${fmtN(cellEnd(c))} of ${fmtN(c.keep)}`).join('; ')}${cs.length>2?'; …':''})`)+` · <button class="linkbtn" type="button" data-pkfit="${id}">Order ${dp.trim===1?'it':'them'} after all</button>`}
+ else if(dp.loose&&(S.fit[d.id]||dp.cells.some(c=>c.flex&&(c.box||0)>=1)))h+=S.fit[d.id]?esc(' · your own numbers are never cut')+` · <button class="linkbtn" type="button" data-pkfit="${id}">Order the extra</button>`:` · <button class="linkbtn" type="button" data-pkfit="${id}">Leave the extra out</button>`;
+ return{cls:dp.loose||dp.over||dp.trim?'cu':'ok',h}}
+function dealWhy(dp,outs){const d=dp.d,u=dUnit(d),o=[];
+ const desc=(k,p)=>!k?`0 packages = ${fmtN(p.paid)} paid, no free`:`${plural(k,'package','packages')} = ${fmtN(p.paid)} paid${p.F?` + ${fmtN(p.F)} free`:''}${p.short?`, ${fmtN(p.short)} short`:''}${p.over?`, ${fmtN(p.over)} above keep stock`:''}`;
+ if(dp.k>0)o.push(desc(dp.k-1,dealPlan(d,outs,dp.k-1)));if(dp.k<20)o.push(desc(dp.k+1,dealPlan(d,outs,dp.k+1)));
+ return `The shops need ${qu(dp.N,u)}. Other choices: ${o.join(' · ')}.`+(dp.unk?` ${plural(dp.unk,'box','boxes')} not counted (?) ${dp.unk===1?'is':'are'} left out of the package. Count ${dp.unk===1?'it':'them'} or type a number.`:'')}
+function bandRow(dp,outs,cols){const d=dp.d,u=dUnit(d),fi=S.byId[d.freeItem],id=esc(d.id),n=d.items.filter(m=>S.dealOf[m]===d.id).length,st=dealStatus(dp);
+ const terms=`Buy ${qu(d.buy,u)}, `+(n===1?'this item':`any mix of these ${n} items`)+(d.free&&fi?` · ${qu(d.free,u)} ${fi.code} free (FOC) per package`:'')+(d.until?` · until ${fmtDay(d.until)}`:'')+(d.ref?` · ${d.ref}`:'');
+ const open=S.pkw[d.id]??matchMedia('(min-width:601px)').matches;
+ return `<tr class="pkb" data-pkrow="${id}"><th colspan="${cols}"><div class="pkh"><span><span class="pk-tag">PACKAGE</span><b>${esc(d.name)}</b></span>${S.canEdit?`<button class="linkbtn" type="button" data-pkedit="${id}">Edit deal</button>`:''}</div><div class="pkt">${esc(terms)}</div>`
+ +`<div class="pkc"><span class="pkn">Packages</span><div class="step"><button type="button" id="pkm-${id}" data-pkstep="-1" data-pk="${id}" aria-label="One package less"${dp.k<=0?' disabled':''}>−</button><input id="pkv-${id}" data-pkv="${id}" inputmode="numeric" autocomplete="off" value="${dp.k}" aria-label="Number of packages of ${esc(d.name)}"><button type="button" id="pkp-${id}" data-pkstep="1" data-pk="${id}" aria-label="One package more"${dp.k>=20?' disabled':''}>+</button></div><span class="pkm">Suggested ${dp.kStar}${S.pk[d.id]!=null&&S.pk[d.id]!==dp.kStar?` · <button class="linkbtn" type="button" data-pkuse="${id}">Use suggested</button>`:''}</span></div>`
+ +`<div class="pks ${st.cls}" id="pks-${id}" aria-live="polite">${st.h}</div><details class="pkw" data-pk="${id}"${open?' open':''}><summary>Why these numbers</summary><p class="pka">${esc(dealWhy(dp,outs))}</p><p>A dotted box holds the extra needed to make up the package. Numbers you type are never changed.</p></details></th></tr>`}
+function focCell(dp,k){const d=dp.d;if(k===dp.fo)return `<span class="focq">${esc(fmtN(dp.F))} free</span>`;
+ const c=dp.cells.find(x=>x.m===d.freeItem&&x.o===k);
+ return c&&(c.ta||c.keep>0)?`<button class="btn sm mv" type="button" data-pfree="${esc(d.id)}" data-to="${esc(k)}" aria-label="Send the ${esc(fmtN(dp.F))} free ${esc(S.byId[d.freeItem]?.code||'')} to ${esc(LOCN[k])}">Move here</button>`:'<span class="sub">–</span>'}
+function focRow(dp,i,outs){return `<tr class="dl foc" data-focrow="${esc(dp.d.id)}"><td><b>${esc(i.code)}</b><span class="pill">FREE</span><span class="sub">${esc(qu(dp.d.free,i.unit))} free per package</span></td>`+outs.map(([k])=>`<td class="n" data-l="${esc(short(k))}">${focCell(dp,k)}</td>`).join('')+`<td class="n tt" data-l="Total"><span class="tot focq">${esc(fmtN(dp.F))} free</span></td></tr>`}
+function supRow(r,outs){const i=r.i;
+ const tl=r.ta?`<span class="sub">Keeps ${esc(fmtN(r.ta.tgt))} across all outlets · has ${esc(fmtN(r.ta.q))}${r.ta.oq?' · '+esc(fmtN(r.ta.oq))+' on order':''}</span>`:'';
+ const rm=r.extra?`<button class="rm" type="button" data-unextra="${esc(i.id)}">Remove from order</button>`:'';
+ return `<tr data-rid="${esc(i.id)}"${r.deal?` class="dl${r.zero?' zero':''}" data-drow="${esc(r.deal)}"`:''}><td><b>${esc(i.name)}</b><span class="sub">${esc((i.code!==i.name?i.code+' · ':'')+(i.desc||i.group))}</span>${tl}${rm}</td>`+outs.map(([k])=>`<td class="n" data-l="${esc(short(k))}">${supCell(r,k)}</td>`).join('')+`<td class="n tt" data-l="Total"><span class="tot" data-tot="${esc(i.id)}">${esc(totTxt(r))}</span></td></tr>`}
+function rSup(){
+ const outs=selOuts(),all=supAll(),rows=supVisible(all),real=rows.filter(r=>!r.zero);
+ const cnt={},any={};for(const r of all){const s=supOf(r.i);any[s]=1;if(!r.zero)cnt[s]=(cnt[s]||0)+1}
+ const nAll=all.filter(r=>!r.zero).length,sups=Object.keys(any).filter(Boolean).sort((a,b)=>a.localeCompare(b));
+ if(S.sup!=null&&all.length){S.sup=S.sup.filter(x=>x in any);if(!S.sup.length)S.sup=null}
+ $('#o-outs').innerHTML='<span>Deliver to</span>'+LOCS.map(([k,n])=>`<button class="chip" type="button" data-out="${k}" aria-pressed="${S.out.includes(k)}">${esc(n)}</button>`).join('');
+ $('#o-sups').innerHTML=all.length?`<button class="chip" type="button" data-sup="" data-all="1" aria-pressed="${S.sup==null}">All suppliers (${nAll})</button>`+sups.map(s=>`<button class="chip" type="button" data-sup="${esc(s)}" aria-pressed="${S.sup!=null&&S.sup.includes(s)}">${esc(s)} (${cnt[s]||0})</button>`).join('')+(any['']?`<button class="chip" type="button" data-sup="" aria-pressed="${S.sup!=null&&S.sup.includes('')}">No supplier (${cnt['']||0})</button>`:''):'';
+ const who=S.sup==null?'all suppliers':S.sup.map(x=>x||'items with no supplier').join(', ').replace(/, ([^,]*)$/,' and $1');
+ $('#o-title').textContent=!S.items.length?'Supplier order':real.length?`${plural(real.length,'item','items')} to order from ${who}`:'Nothing to order';
+ const on=outs.map(o=>o[1]);const onTxt=on.length>1?on.slice(0,-1).join(', ')+' and '+on[on.length-1]:on[0]||'no outlet';
+ $('#o-sub').textContent=`One order for ${onTxt}. Each box is how many to send to that outlet, filled in to bring it back up to keep stock. Change any number before you copy. Type 0 to leave an item out; clear a box to get the suggestion back.`+(visDeals(rows).length?' Package deals round their models to whole packages and add the free sets.':'');
+ const dl=$('#o-addlist');if(dl.dataset.n!==String(S.items.length)){dl.dataset.n=String(S.items.length);dl.innerHTML=S.items.map(i=>`<option value="${esc(i.code)}">${esc(i.name!==i.code?i.name+' · ':'')}${esc(i.desc||i.group)}</option>`).join('')}
+ $('#o-addw').hidden=!S.items.length||!outs.length;
+ $('#o-bar').hidden=!rows.length;
+ if(!rows.length){$('#o-table').innerHTML=statusNote()||`<p class="note">${!outs.length?'Choose at least one outlet to deliver to.':all.length?'Nothing to order from this supplier.':'Nothing needs ordering at the outlets you picked. Items show up here once a count drops below its keep-stock level. You can still add an item below.'}</p>`;$('#o-foot').innerHTML='';updSupBar();return}
+ let g=null,gd=null,body='';const cols=outs.length+2;
+ for(const r of rows){const i=r.i,s=supOf(i)||'No supplier';
+  if(!supOne()&&s!==g){g=s;gd=null;body+=`<tr class="gr"><th colspan="${cols}">${esc(s)}</th></tr>`}
+  if(r.deal&&r.deal!==gd)body+=bandRow(S.dp[r.deal],outs,cols);
+  else if(!r.deal&&gd){if(!supOne())body+=`<tr class="gr gs"><th colspan="${cols}">Other ${esc(s)} items</th></tr>`;else g=null}
+  gd=r.deal||null;
+  if(supOne()&&!r.deal){const c=catTitle(i.cat);if(c!==g){g=c;body+=`<tr class="gr"><th colspan="${cols}">${esc(c)}</th></tr>`}}
+  body+=supRow(r,outs);
+  const dp=r.deal&&S.dp[r.deal];if(dp&&dp.k&&dp.F&&i.id===dp.d.freeItem)body+=focRow(dp,i,outs)}
+ const noSup=real.filter(r=>!supOf(r.i)).length,nTot=real.filter(r=>r.ta).length,nUnk=rows.filter(r=>r.unk>0).length;
+ const shown=new Set(all.map(r=>r.i.id)),nOut=S.items.filter(i=>!shown.has(i.id)&&supIn(supOf(i))&&!totalOnly(i)&&outs.some(([k])=>{const p=plan(i,k);return p.st==='nolevel'&&p.q!=null&&p.q<=0})).length;
+ $('#o-table').innerHTML=`<div class="scroll"><table class="sup" style="--n:${outs.length}"><thead><tr><th>Item</th>${outs.map(([,n])=>`<th class="n">${esc(n)}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${body}</tbody></table></div>`;
+ $('#o-foot').innerHTML=(nUnk?`<p class="foot">A box marked <b>?</b> means that outlet keeps the item but hasn’t counted it yet. Count it first, or type how many to send.</p>`:'')+(nTot?`<p class="foot">${plural(nTot,'item keeps','items keep')} one total for all outlets, so ${nTot===1?'its order starts':'their orders start'} under ${esc([...new Set(real.filter(r=>r.ta).map(r=>LOCN[anchorOf(r.i,outs)]))].join(' or '))}. To send some elsewhere, move the number to another outlet’s box.</p>`:'')+(noSup?`<p class="foot">${plural(noSup,'item has','items have')} no supplier yet. Set one under <a href="#levels">Levels</a> → Edit.</p>`:'')+(nOut?`<p class="foot">${plural(nOut,'item has','items have')} run out at an outlet with no keep-stock level, so ${nOut===1?'it is':'they are'} not suggested. Add ${nOut===1?'it':'them'} above if needed, or set a level under <a href="#levels">Levels</a>.</p>`:'');
+ updSupBar();
+}
+/* Typing in a package box: totals, the package line and the bar follow at once; the other boxes of the package follow when you leave the box. */
+function patchStatus(id){const dp=S.dp[id],el=document.getElementById('pks-'+id);if(!dp||!el)return;const st=dealStatus(dp);el.className='pks '+st.cls;el.innerHTML=st.h}
+function patchDeal(id){
+ const tb=$('#o-table'),all=supAll(),vis=supVisible(all),dp=S.dp[id],sel=CSS.escape(id);
+ const want=vis.filter(r=>r.deal===id).map(r=>r.i.id).sort().join(),have=[...tb.querySelectorAll(`tr[data-drow="${sel}"]`)].map(t=>t.dataset.rid).sort().join();
+ if(!dp||!dp.show||want!==have||!!tb.querySelector(`tr[data-focrow="${sel}"]`)!==!!(dp.k&&dp.F)||!document.getElementById('pks-'+id)){keepFocus(rSup);return}
+ const byId={};for(const r of all)byId[r.i.id]=r;
+ for(const inp of tb.querySelectorAll(`input[data-deal="${sel}"]`)){const r=byId[inp.dataset.id],k=inp.dataset.sq,c=r&&r.per[k];if(!c)continue;
+  const a=S.adj[adjKey(k,r.i.id)];if(a==null||a===''){const v=c.q==null||c.q===0?'':String(c.q);if(inp.value!==v){inp.value=v;if(inp===document.activeElement)try{inp.select()}catch(e){}}}
+  inp.className=boxCls(r,k);inp.placeholder=!c.rel?'–':c.q==null?'?':'0';const sub=inp.nextElementSibling;if(sub&&sub.classList.contains('sub'))sub.innerHTML=boxSub(r,k)}
+ for(const r of vis)if(r.deal===id){const t=tb.querySelector(`[data-tot="${CSS.escape(r.i.id)}"]`);if(t){t.textContent=totTxt(r);t.closest('tr')?.classList.toggle('zero',!!r.zero)}}
+ const fr=tb.querySelector(`tr[data-focrow="${sel}"]`);if(fr&&S.byId[dp.d.freeItem])fr.outerHTML=focRow(dp,S.byId[dp.d.freeItem],selOuts());
+ patchStatus(id);const w=tb.querySelector(`details[data-pk="${sel}"] .pka`);if(w)w.textContent=dealWhy(dp,selOuts());
+ updSupBar();
+}
+function keepFocus(fn){const a=document.activeElement,fid=a&&a.id&&$('#o-table').contains(a)?a.id:null;fn();if(fid){const n=document.getElementById(fid);if(n&&n!==document.activeElement){n.focus();try{n.select()}catch(e){}}}}
+function updSupBar(){
+ const rows=supVisible(),ready=rows.filter(r=>r.tot>0||r.free>0),unk=rows.filter(r=>r.unk>0&&!(r.tot>0)).length,ds=visDeals(rows),bad=ds.filter(dp=>dp.short);
+ if(bad.length){$('#o-n').innerHTML=`<span class="warn">${esc(bad.map(dp=>`${dp.d.name}: ${qu(dp.short,dUnit(dp.d))} short of ${plural(dp.k,'package','packages')}`).join('. '))}. Type more, clear a box, or set packages to 0.</span>`;$('#o-copy').disabled=$('#o-mark').disabled=true;return}
+ const fu={};for(const r of ready)if(r.free>0)fu[r.i.unit]=(fu[r.i.unit]||0)+r.free;const pk=ds.reduce((s,dp)=>s+dp.k,0),us=unitSum(ready.filter(r=>r.tot>0).map(r=>[r.i.unit,r.tot])),fr=Object.entries(fu).map(([u,q])=>fmtN(q)+' free '+(q===1&&ONE[u]?ONE[u]:u)).join(' + ');
+ $('#o-n').innerHTML=ready.length?`${esc(plural(ready.length,'item','items'))} · ${esc([us,fr].filter(Boolean).join(' + '))}${pk?' · '+esc(plural(pk,'package','packages')):''}${unk?` · <span class="warn">${esc(plural(unk,'item needs','items need'))} a number</span>`:''} · <button class="linkbtn" type="button" id="o-prev">Preview message</button>`:(unk?`Type how many to send for the ${esc(plural(unk,'item','items'))} marked ?`:'No quantities to order.');
+ $('#o-copy').disabled=$('#o-mark').disabled=!ready.length||S.busy}
+function supText(){
+ const outs=selOuts(),rows=supVisible().filter(r=>r.tot>0||r.free>0);if(!rows.length)return '';
+ const L=[`*Peace Group order · ${fmtD(Date.now())} ${new Date().getFullYear()}*`];if(supNames())L.push((S.sup.filter(Boolean).length>1?'Suppliers: ':'Supplier: ')+supNames());
+ const used=outs.filter(([k])=>rows.some(r=>r.per[k].q>0||r.per[k].foc>0));
+ L.push('Deliver to: '+used.map(o=>o[1]).join(', '),'','*ORDER TOTALS*');
+ const groups=[];
+ for(const r of rows){const s=!supOne()?(supOf(r.i)||'No supplier'):'';let G=groups[groups.length-1];if(!G||G.s!==s){G={s,blocks:[]};groups.push(G)}
+  const dk=r.deal&&S.dp[r.deal]?.k>0?r.deal:null;let B=G.blocks[G.blocks.length-1];if(!B||B.dk!==dk){B={dk,rows:[]};G.blocks.push(B)}B.rows.push(r)}
+ for(const G of groups){if(!supOne())L.push('_'+G.s+'_');const hasDeal=G.blocks.some(b=>b.dk);
+  const other=G.blocks.filter(b=>!b.dk).flatMap(b=>b.rows);
+  for(const B of[...G.blocks.filter(b=>b.dk),...(other.length?[{dk:null,rows:other}]:[])]){
+   if(B.dk){const dp=S.dp[B.dk],d=dp.d,u=dUnit(d),fi=S.byId[d.freeItem];
+    L.push(`*Package: ${d.name} × ${dp.k}*`,`_Buy ${d.buy} ${u} mix and match${d.free&&fi?`, ${qu(d.free,u)} ${fi.code} FOC per package`:''}${d.ref?' · '+d.ref:''}_`);
+    for(const r of B.rows)if(r.tot>0)L.push(`${iLabel(r.i)} — ${qu(r.tot,r.i.unit)}`);
+    L.push(`Paid: ${qu(dp.paid,u)} (${plural(dp.k,'package','packages')} of ${d.buy}${dp.loose?` + ${qu(dp.loose,u)} at normal price`:''})`);
+    if(dp.F&&fi)L.push(`FOC: ${fi.code} — ${qu(dp.F,u)}`);L.push('')}
+   else{if(hasDeal)L.push('Other items:');for(const r of B.rows)L.push(`${iLabel(r.i)} — ${qu(r.tot,r.i.unit)}`)}}}
+ if(used.length>1){L.push('','*DELIVERY BREAKDOWN*');for(const[k,n]of used){L.push(`*${n}*`);for(const r of rows){const q=r.per[k].q>0?r.per[k].q:0,f=r.per[k].foc||0;if(q||f)L.push(`${iShort(r.i)} — ${q?qu(q,r.i.unit):''}${q&&f?' + ':''}${f?qu(f,r.i.unit)+' FOC':''}`)}L.push('')}}else L.push('');
+ L.push('Please confirm availability and delivery.');return L.join('\n').replace(/\n{3,}/g,'\n\n');
+}
+function pkBlocked(){if(visDeals(supVisible()).some(dp=>dp.short)){toast('A package is short. Fix the red line in the order first.');return true}return false}
+/* Asking before an order that buys a whole package or more beyond what the shops need. */
+function pkBig(go){const big=visDeals(supVisible()).filter(dp=>dp.fill>=dp.d.buy);if(!big.length)return false;
+ openDlg(`<h2>Order more than the shops need?</h2><p>${big.map(dp=>esc(`${dp.d.name}, ${plural(dp.k,'package','packages')}: ${fmtN(Math.max(0,dp.paid-dp.N))} more paid ${dUnit(dp.d)} than the shops need. ${fmtN(dp.over)} end above keep stock, counting the free sets.`)).join('<br>')}</p><div class="acts"><button class="btn" data-close type="button">Go back</button><button class="btn pri" id="dlg-ok" type="button">Continue</button></div>`,()=>{go()});return true}
+function supPreview(){if(pkBlocked())return;const t=supText();if(!t)return;openDlg(`<h2>Order message</h2><p>This is what gets copied. Paste it into the supplier’s WhatsApp chat.</p><textarea id="dlg-text" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-close type="button">Close</button><button class="btn pri" id="dlg-ok" type="button">Copy order</button></div>`,()=>copySup())}
+function copySup(ok){if(pkBlocked())return false;if(!ok&&pkBig(()=>copySup(true)))return false;const t=supText();if(t)copyText(t,'Order copied. Paste it into WhatsApp, then press “Mark as ordered”.')}
+async function markSupOrdered(ok){
+ if(!needDb()||S.busy||pkBlocked())return;if(!ok&&pkBig(()=>markSupOrdered(true)))return;
+ const outs=selOuts(),rows=supVisible(),ds=visDeals(rows),at=Date.now(),by=S.me||null,w={},prev={},split={},tot={},foc={},ids=new Set();
+ for(const r of rows)for(const[k]of outs){const c=r.per[k],q=c.q>0?c.q:0,f=c.foc>0?c.foc:0;if(!q&&!f)continue;
+  const o=S.orders[k]?.[r.i.id];(prev[k]||(prev[k]={}))[r.i.id]=o?clone(o):null;(w[k]||(w[k]={}))[r.i.id]={q:(o?num(o.q)||0:0)+q+f,at,by};
+  if(q){(split[k]||(split[k]={}))[r.i.id]=q;tot[r.i.id]=(tot[r.i.id]||0)+q}if(f)(foc[k]||(foc[k]={}))[r.i.id]=f;ids.add(r.i.id)}
+ const n=ids.size;if(!n){toast('Enter an order quantity first.');return}
+ const deals=ds.map(dp=>({id:dp.d.id,name:dp.d.name,k:dp.k,buy:dp.d.buy,free:dp.d.free,freeItem:dp.d.freeItem||null,paid:dp.paid,loose:dp.loose,to:dp.fo,ref:dp.d.ref||null}));
+ const pkN=ds.reduce((s,dp)=>s+dp.k,0),frN=ds.reduce((s,dp)=>s+dp.F,0);
+ S.busy=true;updSupBar();const done=[];
+ try{for(const k in w){await writeMerge('orders/'+k,{items:w[k]});done.push(k)}
+  const entry={type:'order',loc:'all',sup:supNames(),at,by,n,items:tot,split};if(Object.keys(foc).length)entry.foc=foc;if(deals.length)entry.deals=deals;
+  let logRef=null;try{logRef=await db.collection('log').add(entry)}catch(e){}
+  /* Clear what was ordered, keeping a copy so Undo can put the numbers back. */
+  const snap={adj:{},extra:S.extra.filter(id=>ids.has(id)),pk:{},pfree:{},fit:{}};
+  for(const r of rows)for(const[k]of outs){const key=adjKey(k,r.i.id);if(key in S.adj){snap.adj[key]=S.adj[key];delete S.adj[key]}}
+  S.extra=S.extra.filter(id=>!ids.has(id));for(const id of new Set(rows.map(r=>r.deal).filter(Boolean)))for(const x of['pk','pfree','fit'])if(id in S[x]){snap[x][id]=S[x][id];delete S[x][id]}
+  S.busy=false;render();
+  toast(`Marked ${plural(n,'item','items')} as ordered${supNames()?' from '+supNames():''}${pkN?` · ${plural(pkN,'package','packages')}`:''}${frN?` · ${plural(frN,'free set','free sets')}`:''}.`,{label:'Undo',fn:async()=>{try{for(const k in prev)await writeMerge('orders/'+k,{items:prev[k]});if(logRef)await logRef.delete();Object.assign(S.adj,snap.adj);for(const id of snap.extra)if(!S.extra.includes(id))S.extra.push(id);for(const x of['pk','pfree','fit'])Object.assign(S[x],snap[x]);render();toast('Undone. Your numbers are back in the boxes.')}catch(e){toast(writeErr(e))}}});
+ }catch(e){toast(writeErr(e)+(done.length?` ${done.map(k=>LOCN[k]).join(', ')} was already marked; check On order there.`:''))}
+ finally{S.busy=false;if(view()==='reorder'&&S.pm==='sup')updSupBar()}
+}
+function addExtra(v){const it=findCode(v);if(!it){if(String(v).trim())toast('No item with that code. Pick one from the list as you type.');return}const inp=$('#o-add');inp.value='';if(!S.extra.includes(it.id))S.extra.push(it.id);if(!supIn(supOf(it))){S.sup.push(supOf(it));ls.set('sup',S.sup)}rSup();const first=$('#o-table').querySelector(`input[data-id="${CSS.escape(it.id)}"]:not(.dim)`)||$('#o-table').querySelector(`input[data-id="${CSS.escape(it.id)}"]`);if(first){first.scrollIntoView({block:'center'});first.focus()}}
+const resetPk=()=>{S.pk={};S.pfree={};S.fit={}};
+
+/* ---------- Package deal editor (editors only) ---------- */
+function dealsDlg(){
+ const st=d=>d.why==='off'?'Off':d.why==='ended'?'Ended '+fmtDay(d.until):d.why==='clash'||d.clash.length?'Clash':d.why?'Needs fixing':'Active';
+ const row=d=>{const fi=S.byId[d.freeItem],sups=[...new Set(d.items.map(m=>supOf(S.byId[m])).filter(Boolean))],s=st(d);
+  const terms=`Buy ${d.buy!=null?fmtN(d.buy):'?'}${d.free?` · ${fmtN(d.free)} ${fi?fi.code:d.freeItem||'?'} free`:''} · ${plural(d.items.length,'model','models')}${sups.length?' · '+sups.join(', '):''}${d.until&&d.why!=='ended'?' · until '+fmtDay(d.until):''}`;
+  const prob=[d.miss.length?'Not in the item list: '+d.miss.join(', ')+'.':'',d.why==='bad'?'Buy must be 1 or more, and free smaller than buy.':'',d.why==='empty'?'None of its models are in the item list.':'',d.why==='nofree'?'The free model is not one of its models.':'',d.clash.length?'Also in another deal: '+d.clash.map(m=>S.byId[m]?.code||m).join(', ')+'.':''].filter(Boolean).join(' ');
+  return `<div class="dli"><div><b>${esc(d.name)}</b> <span class="pst${s==='Active'?' on':''}">${esc(s)}</span><span class="sub">${esc(terms)}</span>${prob?`<span class="sub warn">${esc(prob)}</span>`:''}</div><button class="btn sm" type="button" data-dedit="${esc(d.id)}">Edit</button></div>`};
+ openDlg(`<h2>Package deals</h2><p>A package deal makes the supplier order come in whole packages of any mix of its models, and adds the free sets. On each order, staff can still change how many packages to take.</p>${S.deals.length?`<div class="dlist">${S.deals.map(row).join('')}</div>`:'<p class="note">No package deals yet.</p>'}<div class="acts"><button class="btn" data-close type="button">Close</button><button class="btn pri" id="dlg-ok" type="button">Add a package deal</button></div>`,()=>{dealDlg(null);return false},e=>{const b=e.target.closest('[data-dedit]');if(b)dealDlg(b.dataset.dedit)});
+}
+function dealDlg(id){
+ if(!S.canEdit){toast('Only editors can change package deals.');return}
+ const d=id?S.dealById[id]:null;if(id&&!d)return;const tick=new Set(d?d.items:[]);let q='';
+ const match=i=>!q||(i.code+' '+i.name+' '+i.desc+' '+i.group+' '+i.sup+' '+catTitle(i.cat)).toLowerCase().includes(q);
+ const cnt=()=>{$('#pk-n').textContent=plural(tick.size,'model ticked','models ticked');const sel=$('#pk-fi'),cur=sel.value||d?.freeItem||'',t=S.items.filter(i=>tick.has(i.id));sel.innerHTML=t.length?t.map(i=>`<option value="${esc(i.id)}"${i.id===cur?' selected':''}>${esc(i.code)}${i.desc?' · '+esc(i.desc):''}</option>`).join(''):'<option value="">Tick the models first</option>'};
+ const list=()=>{const its=S.items.filter(i=>tick.has(i.id)).concat(S.items.filter(i=>!tick.has(i.id))).filter(match);
+  $('#pk-list').innerHTML=its.length?its.map(i=>`<label class="ck"><input type="checkbox" data-pkm="${esc(i.id)}"${tick.has(i.id)?' checked':''}><span><b>${esc(i.code)}</b>${i.name!==i.code?' '+esc(i.name):''}<span class="sub">${esc([i.desc,i.group,i.sup].filter(Boolean).join(' · '))}</span></span></label>`).join(''):'<p class="sub" style="padding:10px">No items match.</p>';cnt()};
+ openDlg(`<h2>${d?'Edit package deal':'Add a package deal'}</h2><label for="pk-name">Deal name<input id="pk-name" autocomplete="off" value="${esc(d?d.name:'')}" placeholder="e.g. Midea MSMF 1.0–2.5 HP"></label><label for="pk-q">Models in the deal (any mix)<input id="pk-q" type="search" autocomplete="off" placeholder="Find models, e.g. MSMF"></label><div class="scroll pk-list" id="pk-list"></div><div class="acts pk-row"><span id="pk-n"></span><button class="btn sm" type="button" id="pk-all">Tick all shown</button></div><div class="g2"><label for="pk-buy">Buy per package<input id="pk-buy" inputmode="numeric" autocomplete="off" value="${d&&d.buy!=null?esc(d.buy):''}" placeholder="e.g. 36"></label><label for="pk-free">Free per package<input id="pk-free" inputmode="numeric" autocomplete="off" value="${d?esc(d.free??0):''}" placeholder="e.g. 2, or 0"></label></div><label for="pk-fi">Free model<select id="pk-fi"></select></label><div class="g2"><label for="pk-until">Last day (optional)<input id="pk-until" type="date" value="${esc(d?.until||'')}"></label><label for="pk-ref">Supplier’s promo reference (optional)<input id="pk-ref" autocomplete="off" value="${esc(d?.ref||'')}"></label></div><label class="ck"><input type="checkbox" id="pk-on"${!d||d.on?' checked':''}> Use this deal</label><p class="warn" id="pk-err" role="alert" hidden></p><div class="acts">${d?'<button class="btn danger" type="button" id="pk-del">Delete deal</button>':''}<span class="sp"></span><button class="btn" type="button" id="pk-back">Back</button><button class="btn pri" id="dlg-ok" type="button">Save deal</button></div>`,()=>saveDeal(d,tick),e=>{
+  const cb=e.target.closest('[data-pkm]');if(cb){if(cb.checked)tick.add(cb.dataset.pkm);else tick.delete(cb.dataset.pkm);cnt();return}
+  if(e.target.closest('#pk-all')){if(!q){pkErr('Type in the search box first, then tick all shown.');return}for(const i of S.items.filter(match))tick.add(i.id);list();return}
+  if(e.target.closest('#pk-back')){dealsDlg();return}
+  if(e.target.closest('#pk-del'))openDlg(`<h2>Delete ${esc(d.name)}?</h2><p>Orders stop using this deal. Past orders keep their record.</p><div class="acts"><button class="btn" data-close type="button">Keep it</button><button class="btn danger" id="dlg-ok" type="button">Delete deal</button></div>`,()=>{if(!needDb())return;const prev=clone(S.pkRaw[d.id]);writeMerge('levels/packages',{packages:{[d.id]:null}}).then(()=>toast(`Deleted ${d.name}.`,{label:'Undo',fn:()=>writeMerge('levels/packages',{packages:{[d.id]:prev}}).then(()=>toast('Undone.')).catch(x=>toast(writeErr(x)))})).catch(x=>toast(writeErr(x)))});
+ },e=>{if(e.target.id==='pk-q'){q=e.target.value.trim().toLowerCase();list()}});
+ list();
+}
+const pkErr=m=>{const e=$('#pk-err');if(e){e.textContent=m;e.hidden=false}else toast(m)};
+function saveDeal(d,tick){
+ if(!needDb())return false;
+ const name=$('#pk-name').value.trim(),buyS=$('#pk-buy').value.trim(),freeS=$('#pk-free').value.trim()||'0',fi=$('#pk-fi').value,until=$('#pk-until').value||'',ref=$('#pk-ref').value.trim(),on=$('#pk-on').checked;
+ const items=S.items.filter(i=>tick.has(i.id)).map(i=>i.id),buy=+buyS,free=+freeS;
+ const err=!name?'Give the deal a name.':!items.length?'Tick at least one model.':!/^[0-9]+$/.test(buyS)||buy<1?'Buy must be a whole number, 1 or more.':!/^[0-9]+$/.test(freeS)||free>=buy?'Free must be a whole number smaller than buy.':free>0&&!tick.has(fi)?'Pick the free model.':new Set(items.map(m=>supOf(S.byId[m]))).size>1?'These models come from different suppliers. A deal is for one supplier.':'';
+ if(err){pkErr(err);return false}
+ if(on)for(const o of S.deals){if(d&&o.id===d.id||!o.on||o.why==='ended')continue;const hit=items.find(m=>o.items.includes(m));if(hit){pkErr(`${S.byId[hit].code} is already in ${o.name}. A model can be in one deal at a time.`);return false}}
+ const nid=d?d.id:'pk-'+Date.now().toString(36),prev=d?clone(S.pkRaw[d.id]):null;
+ const obj={name,items,buy,free,freeItem:free>0?fi:null,on,until:until||null,ref:ref||null,at:Date.now(),by:S.me||null};
+ writeMerge('levels/packages',{packages:{[nid]:obj}}).then(()=>toast(`Saved ${name}.`,{label:'Undo',fn:()=>writeMerge('levels/packages',{packages:{[nid]:prev}}).then(()=>toast('Undone.')).catch(x=>toast(writeErr(x)))})).catch(x=>toast(writeErr(x)));
+}
+
+
+/* ---------- Levels & items ---------- */
+const LVCOLS=[...LOCS,['all','All outlets']];
+function lvChanged(loc){const dr=S.lvDraft[loc]||{},lv=S.levels[loc]||{},out={};for(const[id,d]of Object.entries(dr)){if(!S.byId[id])continue;const cur=lv[id]||{};const o={min:'min'in d?num(d.min):num(cur.min),par:'par'in d?num(d.par):num(cur.par)};if(o.min!==num(cur.min)||o.par!==num(cur.par))out[id]=o}return out}
+function lvAllChanged(){const ch={};let n=0;for(const[k]of LVCOLS){const it=lvChanged(k),m=Object.keys(it).length;if(m){ch[k]=it;n+=m}}return{ch,n}}
+function onHand(loc,id){if(loc!=='all'){const s=st0(loc,id);return s?num(s.q):null}let q=null;for(const[k]of LOCS){const s=st0(k,id),v=s?num(s.q):null;if(v!=null)q=(q||0)+v}return q}
+function updateLvBar(){const n=lvAllChanged().n;$('#s-n').textContent=n?`${plural(n,'level','levels')} changed`:(S.canEdit?'Type a number in any box. Only changed boxes are saved.':'Levels are read-only for you.');$('#s-save').disabled=!n;$('#s-undo').hidden=!n}
+function lvVal(loc,id,k){const d=S.lvDraft[loc]?.[id];if(d&&k in d)return d[k];const v=S.levels[loc]?.[id]?.[k];return v==null?'':String(v)}
+const ownLv=id=>LOCS.some(([k])=>num(lvVal(k,id,'par'))!=null||num(lvVal(k,id,'min'))!=null);
+function lvCell(i,k,ro){const v=lvVal(k,i.id,'par'),cur=S.levels[k]?.[i.id]||{},ch=num(v)!==num(cur.par)?' ch':'',oh=onHand(k,i.id),off=k==='all'&&v!==''&&ownLv(i.id);
+ const mn=num(lvVal(k,i.id,'min'));const note=off?'not used':[oh!=null?'has '+fmtN(oh):'',mn!=null?'reorder at '+fmtN(mn):''].filter(Boolean).join(' · ');
+ return `<td class="n" data-l="${esc(short(k))}"><input class="lv${ch}${off?' off':''}" id="lv-${k}-${esc(i.id)}" data-id="${esc(i.id)}" data-loc="${k}" inputmode="decimal" autocomplete="off" value="${esc(v)}" placeholder="–" aria-label="Keep stock for ${esc(i.code)} at ${esc(k==='all'?'all outlets together':LOCN[k])}"${ro}><span class="sub">${esc(note)}</span></td>`}
+function rLevels(){
+ if(!S.cats.find(c=>c.key===S.scat))S.scat=S.cats[0]?.key||'';
+ $('#s-cats').innerHTML=catChips(S.scat,'scat');$('#s-cats').hidden=!!S.sq.trim();if(document.activeElement!==$('#s-sup'))$('#s-sup').innerHTML=supOpts(S.ssup);
+ $('#s-sub').innerHTML=`<b>Keep stock</b> is how much to have on the shelf. When stock drops below it, Reorder suggests enough to bring it back up. Fill in an outlet’s column to top up that outlet on its own. Or fill in only <b>All outlets</b> to keep one total across all three. If an item has outlet numbers, those are used and its total is ignored.`;
+ $('#s-tools').hidden=!S.canEdit||!S.items.length;$('#s-deals').textContent=`Package deals (${S.deals.length})`;
+ const q=S.sq.trim().toLowerCase();
+ const its=S.items.filter(i=>(q?(i.code+' '+i.name+' '+i.desc+' '+i.group+' '+i.sup).toLowerCase().includes(q):i.cat===S.scat)&&supOk(i,S.ssup));
+ const ro=S.canEdit?'':' disabled',cols=LVCOLS.length+1;
+ const groups=[];let g=null;
+ for(const i of its){const k=i.cat+'|'+i.group;if(!g||g.k!==k){g={k,name:i.group,cat:i.cat,items:[]};groups.push(g)}g.items.push(i)}
+ S.sgroups=groups;if(S.fill>=groups.length)S.fill=-1;
+ const body=groups.map((gr,gi)=>`<tr class="gr"><th colspan="${cols}"><div class="grh"><span>${esc(q?catTitle(gr.cat)+' · '+gr.name:gr.name)} <small>${plural(gr.items.length,'item','items')}</small></span>${S.canEdit&&gr.items.length>1?`<button class="btn sm" type="button" data-fillopen="${gi}" aria-expanded="${S.fill===gi}">${S.fill===gi?'Close':'Fill the group'}</button>`:''}</div></th></tr>`
+  +(S.fill===gi?`<tr class="fr"><td>Type a number to give every item in ${esc(gr.name)} the same level. <button class="btn sm pri" type="button" data-fill="${gi}">Apply</button></td>${LVCOLS.map(([k])=>`<td class="n" data-l="${esc(short(k))}"><input class="lv" id="gf-${gi}-${k}" inputmode="decimal" autocomplete="off" placeholder="–" aria-label="Keep stock for every item in ${esc(gr.name)} at ${esc(k==='all'?'all outlets together':LOCN[k])}"></td>`).join('')}</tr>`:'')
+  +gr.items.map(i=>`<tr><td><b>${esc(i.name)}</b><span class="sub">${esc([meta(i),i.unit,i.sup].filter(Boolean).join(' · '))}</span>${S.canEdit?`<button class="rm" type="button" data-edit="${esc(i.id)}" aria-label="Edit ${esc(i.code)}">Edit item</button>`:''}</td>${LVCOLS.map(([k])=>lvCell(i,k,ro)).join('')}</tr>`).join('')).join('');
+ $('#s-table').innerHTML=statusNote()+(S.canEdit||!S.items.length?'':'<p class="note">Only editors can change levels and items. You can still see them here.</p>')+(its.length?`<div class="scroll"><table class="lvt" style="--n:${LVCOLS.length}"><thead><tr><th>Item</th>${LVCOLS.map(([k,n])=>`<th class="n">${esc(n)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`:S.items.length?`<p class="note">${q?'No items match that search.':'No items in this category yet.'}</p>`:'');
+ $('#s-bar').hidden=!its.length||!S.canEdit;updateLvBar();
+}
+function setLv(loc,id,k,v){const dr=S.lvDraft[loc]||(S.lvDraft[loc]={});(dr[id]||(dr[id]={}))[k]=v}
+async function saveLevels(){const{ch,n}=lvAllChanged();if(!n||!needDb())return;const prev={};for(const k in ch){prev[k]={};for(const id in ch[k]){const c=S.levels[k]?.[id];prev[k][id]={min:c?num(c.min):null,par:c?num(c.par):null}}}
+ const done=[];try{for(const k in ch){await writeMerge('levels/'+k,{items:ch[k]});done.push(k)}S.lvDraft={};render();toast(`Saved ${plural(n,'keep-stock level','keep-stock levels')}.`,{label:'Undo',fn:async()=>{try{for(const k in prev)await writeMerge('levels/'+k,{items:prev[k]});toast('Undone.')}catch(e){toast(writeErr(e))}}})}catch(e){for(const k of done)delete S.lvDraft[k];render();toast(writeErr(e))}}
+function pasteLvDlg(){
+ const def=ls.get('pastecol','all');
+ openDlg(`<h2>Paste keep-stock levels</h2><p>One item per line: the item code, then the number. Copy two columns straight from Excel, or type them, for example “0916 120”. Nothing is saved until you press Save levels.</p><label for="pl-loc">Put the numbers in<select id="pl-loc">${LVCOLS.map(([k,n])=>`<option value="${k}"${k===def?' selected':''}>${esc(k==='all'?'All outlets (one total)':n)}</option>`).join('')}</select></label><textarea id="pl-text" placeholder="0916	120&#10;PG-CAP-DAIKIN-35UF, 12"></textarea><div class="acts"><button class="btn" data-close type="button">Cancel</button><button class="btn pri" id="dlg-ok" type="button">Fill levels</button></div>`,()=>{
+  let n=0;const miss=[],loc=$('#pl-loc').value;ls.set('pastecol',loc);
+  for(const raw of $('#pl-text').value.split(/\r?\n/)){const line=raw.trim();if(!line)continue;const tk=line.split(/[\t,;|]+|\s+/).filter(Boolean);let ok=false;
+   for(let k=tk.length-1;k>=1&&!ok;k--){const nums=tk.slice(k);if(nums.length>1||!nums.every(x=>/^[0-9]+([.][0-9]+)?$/.test(x)))continue;const it=findCode(tk.slice(0,k).join(' '));if(!it)continue;setLv(loc,it.id,'par',nums[0]);n++;ok=true}
+   if(!ok)miss.push(tk[0])}
+  if(!n&&!miss.length)return false;rLevels();toast(`Filled ${plural(n,'level','levels')}${miss.length?`; ${plural(miss.length,'line','lines')} not recognised (${miss.slice(0,3).join(', ')})`:''}. Press Save levels to keep them.`)});
+ setTimeout(()=>$('#pl-text')?.focus(),30);
+}
+function groupList(cat){return [...new Set(S.items.filter(i=>i.cat===cat).map(i=>i.group))].map(x=>`<option value="${esc(x)}">`).join('')}
+function itemDlg(id){
+ const it=id?S.byId[id]:null,cat=it?it.cat:S.scat;
+ openDlg(`<h2>${it?'Edit '+esc(it.code):'Add an item'}</h2>${it?`<p>${esc(catTitle(it.cat))}. The code can’t be changed, so past counts stay linked.</p>`:''}<div class="g2">${it?'':`<label for="e-cat">Category<select id="e-cat">${catOpts(cat)}</select></label><label for="e-code">Item code<input id="e-code" autocomplete="off" placeholder="e.g. PG-CAP-DAIKIN-25UF"></label>`}<label for="e-name">Size or model<input id="e-name" autocomplete="off" value="${it&&it.name!==it.code?esc(it.name):''}" placeholder="${it?esc(it.code):'e.g. 25 µF'}"></label><label for="e-desc">Description<input id="e-desc" autocomplete="off" value="${it?esc(it.desc):''}" placeholder="Optional"></label><label for="e-grp">Group<input id="e-grp" list="e-glist" autocomplete="off" value="${it?esc(it.group):''}" placeholder="e.g. Daikin capacitor"></label><label for="e-unit">Counted in<input id="e-unit" list="ulist" autocomplete="off" value="${it?esc(it.unit):'pcs'}"></label><label for="e-sup">Supplier<input id="e-sup" list="e-slist" autocomplete="off" value="${it?esc(it.sup):''}" placeholder="Groups the supplier order"></label></div><datalist id="e-glist">${groupList(cat)}</datalist><datalist id="e-slist">${[...new Set(S.items.map(x=>x.sup).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="acts">${it?'<button class="btn danger" type="button" id="e-del">Remove item</button>':''}<span class="sp"></span><button class="btn" data-close type="button">Cancel</button><button class="btn pri" id="dlg-ok" type="button">${it?'Save item':'Add item'}</button></div>`,()=>saveItem(it),e=>{
+  if(e.target.closest('#e-del')){openDlg(`<h2>Remove ${esc(it.code)}?</h2><p>${esc(it.name)} leaves the count sheet and Reorder at every location. History is kept.</p><div class="acts"><button class="btn" data-close type="button">Keep it</button><button class="btn pri" id="dlg-ok" type="button">Remove item</button></div>`,()=>{removeItem(it.id)})}
+ });
+ const ec=$('#e-cat');if(ec)ec.onchange=()=>{$('#e-glist').innerHTML=groupList(ec.value)};
+}
+function saveItem(it){
+ if(!needDb())return;
+ const cat=it?it.cat:$('#e-cat').value,code=it?it.code:$('#e-code').value.trim(),name=$('#e-name').value.trim(),desc=$('#e-desc').value.trim(),grp=$('#e-grp').value.trim()||'Other',unit=$('#e-unit').value.trim()||'pcs',sup=$('#e-sup').value.trim();
+ if(!it){if(!code){toast('Enter an item code.');return false}if(!idOf(code)||S.byId[idOf(code)]){toast('That code is already in the list.');return false}}
+ const raw=clone(S.raw[cat])||{title:catTitle(cat),order:99,groups:[]};raw.groups=Array.isArray(raw.groups)?raw.groups:[];
+ const row=[code,name&&name!==code?name:'',desc,unit];raw.sups={...(raw.sups&&typeof raw.sups==='object'?raw.sups:{})};if(sup)raw.sups[idOf(code)]=sup;else delete raw.sups[idOf(code)];
+ let placed=false;
+ if(it){for(const g of raw.groups){const k=(g.items||[]).findIndex(r=>idOf(r[0])===it.id);if(k<0)continue;if((g.g||'Other')===grp){g.items[k]=row;placed=true}else g.items.splice(k,1);break}}
+ if(!placed){let g=raw.groups.find(x=>(x.g||'Other')===grp);if(!g){g={g:grp,unit,items:[]};raw.groups.push(g)}g.items=g.items||[];g.items.push(row)}
+ raw.groups=raw.groups.filter(g=>(g.items||[]).length);
+ db.doc('catalog/'+cat).set(raw).then(()=>{toast(it?`Saved ${code}.`:`Added ${code}.`);if(!it){S.scat=cat;render()}}).catch(e=>toast(writeErr(e)));
+}
+async function removeItem(id){const it=S.byId[id];if(!it||!needDb())return;const raw=clone(S.raw[it.cat]);raw.groups=(raw.groups||[]).map(g=>({...g,items:(g.items||[]).filter(r=>idOf(r[0])!==id)})).filter(g=>g.items.length);try{await db.doc('catalog/'+it.cat).set(raw);toast(`Removed ${it.code}.`)}catch(e){toast(writeErr(e))}}
+
+/* ---------- History ---------- */
+/* An order entry: paid sets per item and outlet, plus free sets and the package terms used at the time. */
+function orderLog(l,w){
+ const foc=l.foc&&typeof l.foc==='object'?l.foc:{},sp=l.split&&typeof l.split==='object'?l.split:{},fq=id=>LOCS.reduce((s,[k])=>s+(num(foc[k]?.[id])||0),0);
+ const ids=[...new Set([...Object.keys(l.items||{}),...LOCS.flatMap(([k])=>Object.keys(foc[k]||{}))])],deals=Array.isArray(l.deals)?l.deals:[];
+ const pk=deals.map(p=>{const fi=S.byId[p.freeItem],k=num(p.k)||0;return `<tr><td colspan="2"><b>Package ${esc(p.name||'')} × ${esc(fmtN(k))}</b><span class="sub">${esc(`${fmtN(num(p.paid))} paid (${fmtN(k*(num(p.buy)||0))} in the package${p.loose?` + ${fmtN(num(p.loose))} at normal price`:''})${p.free?` + ${fmtN(k*(num(p.free)||0))} free ${fi?fi.code:p.freeItem||''}`:''}${p.to?' to '+(LOCN[p.to]||p.to):''}`)}</span></td></tr>`}).join('');
+ const rows=ids.map(id=>{const i=S.byId[id],q=num(l.items?.[id])||0,f=fq(id);
+  const where=LOCS.filter(([k])=>sp[k]?.[id]||foc[k]?.[id]).map(([k,n])=>{const a=num(sp[k]?.[id])||0,b=num(foc[k]?.[id])||0;return n+' '+(a?fmtN(a):'')+(a&&b?' + ':'')+(b?fmtN(b)+' free':'')}).join(', ');
+  const qt=(q?(i?qu(q,i.unit):fmtN(q)):'')+(q&&f?' + ':'')+(f?fmtN(f)+' free':'');
+  return `<tr><td>${esc(i?i.name:id)}<span class="sub">${esc(i?meta(i)||i.group:'removed item')}${where?' · '+esc(where):''}</span></td><td class="n">${esc(qt||'0')}</td></tr>`}).join('');
+ const pkN=deals.reduce((s,p)=>s+(num(p.k)||0),0),frN=ids.reduce((s,id)=>s+fq(id),0),loc=l.loc==='all'?(l.sup?l.sup+' · ':'')+'all locations':(LOCN[l.loc]||l.loc);
+ return `<details class="log"><summary><span class="k o">Order</span> <b>${esc(fmtD(l.at)+' '+fmtT(l.at))}</b> · ${esc(loc)} · ${esc(plural(+l.n||0,'item','items'))}${pkN?' · '+esc(plural(pkN,'package','packages')):''}${frN?' · '+esc(fmtN(frN))+' free':''}${w?' · '+esc(w):''}</summary><table><tbody>${pk}${rows}</tbody></table></details>`;
+}
+function rHistory(){
+ $('#h-loc').innerHTML=[['','All locations'],...LOCS].map(([k,n])=>`<button class="chip" type="button" data-hloc="${k}" aria-pressed="${S.hloc===k}">${esc(n)}</button>`).join('');
+ const byLoc=S.log.filter(l=>!S.hloc||l.loc===S.hloc||l.to===S.hloc||(l.split&&l.split[S.hloc])||(l.foc&&l.foc[S.hloc]));
+ const lt=l=>l.type||'count',since=S.hwhen==='1'?new Date().setHours(0,0,0,0):S.hwhen?Date.now()-(+S.hwhen)*864e5:0,words=S.hq.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const hit=l=>{if(!words.length)return true;const ids=new Set([...Object.keys(l.items||{}),...Object.values(l.foc||{}).flatMap(o=>Object.keys(o||{}))]);for(const id of ids){const i=S.byId[id],h=(i?i.code+' '+i.name+' '+i.desc+' '+i.group+' '+i.sup:id).toLowerCase();if(words.every(w=>h.includes(w)))return true}return false};
+ const base=byLoc.filter(l=>(!since||(+l.at||0)>=since)&&hit(l));
+ $('#h-type').innerHTML=[['','All'],['count','Counts'],['recv','Deliveries'],['xfer','Transfers'],['order','Orders']].map(([k,n])=>`<button class="chip" type="button" data-htype="${k}" aria-pressed="${S.htype===k}">${n}<span class="cn">${k?base.filter(l=>lt(l)===k).length:base.length}</span></button>`).join('');
+ const list=base.filter(l=>!S.htype||lt(l)===S.htype);
+ $('#h-n').textContent=S.log.length?`Showing ${list.length} of the latest ${S.log.length} entries.`:'';
+ $('#h-list').innerHTML=(S.items.length?'':statusNote())+(list.length?list.map(l=>{const r=l.type==='recv',x=l.type==='xfer',w=who(l.by);if(l.type==='order')return orderLog(l,w);const xs=x&&l.st,xn=id=>{const g=num(l.got?.[id])||0,b=num(l.back?.[id])||0,L=xLeft(l,id);return (g?fmtN(g)+' received':'')+(b?(g?' · ':'')+fmtN(b)+' returned':'')+(L>0?(g||b?' · ':'')+fmtN(L)+' on hold':'')};const rows=Object.entries(l.items||{}).map(([id,q])=>{const i=S.byId[id];return `<tr><td>${esc(i?i.name:id)}<span class="sub">${esc(i?meta(i)||i.group:'removed item')}${xs?' · '+esc(xn(id)):''}</span></td><td class="n">${r?'+':''}${esc(i?qu(num(q),i.unit):fmtN(num(q)))}</td></tr>`}).join('');return `<details class="log"><summary><span class="k${r?' r':x?' x':''}">${x?'Transfer':r?'Delivery':'Count'}</span> <b>${esc(fmtD(l.at)+' '+fmtT(l.at))}</b> · ${esc(LOCN[l.loc]||l.loc)}${x?' → '+esc(LOCN[l.to]||l.to):''} · ${esc(plural(+l.n||0,'item','items'))}${w?' · '+esc(w):''}${l.src?' · '+esc(l.src):''}${xs?` · <b>${l.st==='hold'?'On hold':l.st==='back'?'Cancelled '+esc(fmtD(l.backAt)):'Received '+esc(fmtD(l.gotAt)+' '+fmtT(l.gotAt))+(who(l.gotBy)&&l.gotBy!==l.by?' by '+esc(who(l.gotBy)):'')}</b>`:''}</summary><table><tbody>${rows}</tbody></table></details>`}).join(''):(S.log.length?'<p class="note">Nothing matches these filters.</p>':'<p class="note">Nothing submitted yet.</p>'));
+}
+
+/* ---------- AutoCount check (editors only; the recon collection is readable by admins only) ---------- */
+const ACBOOK={alpha:'Alpha',peace:'Peace · HQ',pro:'Peace · JS MIDEA'};
+function rAC(){
+ const R=S.recon,L=LOCN[S.acloc]?S.acloc:S.loc;
+ $('#ac-loc').innerHTML=LOCS.map(([k,n])=>`<button class="chip" type="button" data-acloc="${k}" aria-pressed="${L===k}">${esc(n)}</button>`).join('');
+ if(!R){$('#ac-sub').textContent=S.acErr?'Could not load the AutoCount check: '+S.acErr:'Loading the AutoCount check…';$('#ac-f').innerHTML='';$('#ac-table').innerHTML='';$('#ac-neg').innerHTML='';return}
+ $('#ac-sub').textContent=`AutoCount balances as of ${fmtD(R.at)} ${new Date(R.at).getFullYear()}, ${fmtT(R.at)}. Site counts are live, so the difference updates as staff recount. Difference = site count minus AutoCount. Only editors can see this tab.`;
+ const q=(S.acq||'').trim().toLowerCase();
+ const base=[...(R.rows||[]),...(R.z||[]).map(r=>({...r,s:0}))].filter(r=>r.l===L);const cov=new Set(base.flatMap(r=>r.ids));for(const i of S.items)if(!cov.has(i.id))base.push({l:L,ids:[i.id],c:'',u:i.unit||'',s:null});
+ const rows=base.map(r=>{let site=null,at=0;for(const id of r.ids){const s=st0(L,id),v=s?num(s.q):null;if(v!=null){site=(site||0)+v;at=Math.max(at,s.at||0)}}const nm=r.ids.map(id=>S.byId[id]?.name||id);return{...r,site,at,nm,diff:site==null||r.s==null?null:Math.round((site-r.s)*100)/100}}).filter(r=>!q||(r.nm.join(' ')+' '+r.c+' '+(r.d||'')).toLowerCase().includes(q));
+ const F={diff:r=>r.diff!=null&&r.diff!==0,nc:r=>r.site==null&&!!r.s,none:r=>r.s==null,ok:r=>r.diff===0,all:()=>true};
+ const f=F[S.acf]?S.acf:'diff';
+ $('#ac-f').innerHTML=[['diff','Different'],['nc','Not counted on site'],['none','Not in AutoCount'],['ok','Matching'],['all','All items']].map(([k,n])=>`<button class="chip" type="button" data-acf="${k}" aria-pressed="${f===k}">${n} (${rows.filter(F[k]).length})</button>`).join('');
+ const tc=L==='alpha'?'ins':'ac',pr=r=>r.ids.some(id=>S.byId[id]?.cat===tc)?0:1;
+ const list=rows.filter(F[f]).sort((a,b)=>pr(a)-pr(b)||(f==='diff'?Math.abs(b.diff)-Math.abs(a.diff):a.nm.join().localeCompare(b.nm.join())));
+ const gh=(r,x)=>x&&pr(list[x-1])===pr(r)?'':`<tr class="gr"><th colspan="4">${esc(pr(r)?'Everything else':catTitle(tc))}</th></tr>`;
+ const dcell=r=>r.s==null?'<span class="nc">not in AutoCount</span>':r.diff==null?'<span class="nc">not counted</span>':r.diff===0?'<span class="d0">match</span>':`<span class="${r.diff<0?'dn':'dp'}">${r.diff>0?'+':''}${fmtN(r.diff)}</span>`;
+ $('#ac-table').innerHTML=list.length?`<div class="scroll"><table class="act"><thead><tr><th>Item on site</th><th class="n">Site</th><th class="n">AutoCount</th><th class="n">Difference</th></tr></thead><tbody>${list.map((r,x)=>gh(r,x)+`<tr><td><b title="${esc(r.nm.join(' + '))}">${esc(r.nm.length>2?r.nm[0]+' + '+(r.nm.length-1)+' more':r.nm.join(' + '))}</b><span class="sub">${esc([r.c,r.u,r.n,r.at?'counted '+fmtD(r.at):''].filter(Boolean).join(' · '))}</span></td><td class="n">${fmtN(r.site)}</td><td class="n">${fmtN(r.s)}</td><td class="n">${dcell(r)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Nothing to show here.</p>';
+ const neg=(R.neg||[]).filter(n=>n.b===ACBOOK[L]);
+ $('#ac-neg').innerHTML=neg.length?`<details class="note"><summary>Negative balances to fix in AutoCount · ${esc(ACBOOK[L])} (${neg.length})</summary><div class="scroll"><table class="act"><tbody>${neg.map(n=>`<tr><td><b>${esc(n.c)}</b><span class="sub">${esc(n.d)}</span></td><td class="n"><span class="dn">${fmtN(n.q)}</span></td></tr>`).join('')}</tbody></table></div></details>`:'';
+}
+document.getElementById('v-autocount').addEventListener('click',e=>{const a=e.target.closest('[data-acloc]'),b=e.target.closest('[data-acf]');if(a){S.acloc=a.dataset.acloc;render()}else if(b){S.acf=b.dataset.acf;render()}});
+document.getElementById('ac-q').addEventListener('input',e=>{S.acq=e.target.value;render()});
+
+/* ---------- Inventory 2027 (editors only, like the AutoCount check). recon/inv27 holds each model's sales speed, keep level and old/current mark from the INVENTORY 2027 sheet. Counts and orders are this page's own live numbers. ---------- */
+const BC={Panasonic:['#526284','#fff'],Daikin:['#00afec','#04202b'],Midea:['#4ea753','#08220b'],Hisense:['#44ccc1','#06302c'],Acson:['#df032a','#fff'],Gree:['#71161f','#fff'],AUX:['#0e106c','#fff']};
+function ivAll(){
+ const rows=(S.inv?.items||[]).map(o=>{const q=LOCS.map(([k])=>{const s=o.p?st0(k,o.p):null;return s?num(s.q):null}),at=LOCS.map(([k])=>o.p?st0(k,o.p)?.at||0:0);let oq=0;for(const[k]of LOCS)oq+=o.p?num(S.orders[k]?.[o.p]?.q)||0:0;const tr=o.p?incAll(o.p):0;return{...o,q,at,oq,tr,tot:q.every(v=>v==null)?null:q.reduce((a,v)=>a+(v||0),tr)}});
+ const left={};for(const r of rows)if(r.s==='O'&&r.r)left[r.r]=(left[r.r]||0)+(r.tot||0);
+ return rows.map(r=>{const ol=left[r.c]||0,have=(r.tot||0)+ol,k=num(r.k);return{...r,ol,days:r.tot!=null&&r.v>0?Math.round(Math.max(0,have)*30/r.v):null,need:r.s!=='O'&&k&&r.tot!=null?Math.max(0,k-have-r.oq):0}});
+}
+const IVF={order:['To order',r=>r.need>0,(a,b)=>(a.days??1e9)-(b.days??1e9)||b.v-a.v],sell:['Sell off',r=>r.s==='O'&&r.tot>0,(a,b)=>b.tot-a.tot],none:['None left',r=>r.s==='C'&&r.tot===0,(a,b)=>b.v-a.v],count:['Never counted',r=>r.s==='C'&&r.tot==null,(a,b)=>b.v-a.v],all:['All models',()=>true,null]};
+const ivPick=()=>{const w=(S.ivq||'').trim().toLowerCase().split(/\s+/).filter(Boolean);return ivAll().filter(r=>(!S.ivb||r.b===S.ivb)&&w.every(x=>(r.c+' '+r.b+' '+r.t+' '+(r.h?r.h+'hp':'')).toLowerCase().includes(x)))};
+const ivF=()=>IVF[S.ivf]?S.ivf:'order';
+const ivDays=d=>d==null?'':d===0?'none left':d>365?'over a year of stock':'lasts '+plural(d,'day','days');
+function rIV(){
+ const R=S.inv;$('#iv-copy').hidden=!R||ivF()!=='order';
+ if(!R||!S.items.length){$('#iv-sub').textContent=S.ivRead&&S.items.length?'No figures from the Inventory 2027 sheet yet. Ask Claude to add them.':S.acErr&&!S.ivRead?'Could not load Inventory 2027: '+S.acErr:'Loading Inventory 2027…';for(const x of['kpis','f','list','t'])$('#iv-'+x).innerHTML='';return}
+ $('#iv-sub').textContent=`Counts and orders are live from this page. Sales speed, keep levels and discontinued marks come from the Inventory 2027 sheet, read ${fmtD(R.at)} ${fmtT(R.at)}. The Reorder tab uses its own levels, so its numbers can differ. Only you and editors see this tab.`;
+ $('#iv-url').hidden=!R.url;if(R.url)$('#iv-url').href=R.url;
+ const all=ivAll(),sum=(f,k)=>all.filter(f).reduce((a,r)=>a+r[k],0),f=ivF(),rows=ivPick();
+ $('#iv-kpis').innerHTML=[['','Units in stock',sum(r=>r.tot!=null,'tot'),'static'],['order','Units to order',sum(IVF.order[1],'need'),'k-need'],['none','Models with none left',all.filter(IVF.none[1]).length,''],['sell','Discontinued units to sell',sum(IVF.sell[1],'tot'),'']].map(([k,n,v,c])=>`<${k?`button type="button" data-ivf="${k}" aria-pressed="${f===k}"`:'div'} class="kpi ${c}"><b>${fmtN(v)}</b><span>${n}</span></${k?'button':'div'}>`).join('');
+ const bs=[...new Set(R.items.map(r=>r.b).filter(Boolean))],sel=$('#iv-b');if(sel.options.length!==bs.length+1)sel.innerHTML='<option value="">All brands</option>'+bs.map(b=>`<option>${esc(b)}</option>`).join('');sel.value=S.ivb||'';
+ $('#iv-f').innerHTML=Object.entries(IVF).map(([k,v])=>`<button class="chip" type="button" data-ivf="${k}" aria-pressed="${f===k}">${v[0]}<span class="cn">${rows.filter(v[1]).length}</span></button>`).join('');
+ const l=rows.filter(IVF[f][1]);if(IVF[f][2])l.sort(IVF[f][2]);
+ $('#iv-t').textContent=IVF[f][0]+(S.ivb?', '+S.ivb:'')+(f==='order'&&l.length?': '+plural(l.reduce((a,r)=>a+r.need,0),'unit','units'):'');
+ $('#iv-list').innerHTML=l.map(r=>{const c=BC[r.b]||['#59616a','#fff'],old=r.s==='O',mo=old&&r.tot&&r.v>0?r.tot/r.v:null;
+  const x=r.need?`<div class="x need">Order ${fmtN(r.need)}<small>${esc(ivDays(r.days))}</small></div>`:old?`<div class="x">${r.tot==null?'Old':fmtN(r.tot)+' left'}<small>${!r.tot?'':mo==null?'not selling':mo<1?'under a month to sell':'about '+plural(Math.round(mo),'month','months')+' to sell'}</small></div>`:`<div class="x">${r.tot==null?(r.s==='P'?'Per job':'Not counted'):r.tot===0?'None left':'OK'}<small>${r.tot?esc(ivDays(r.days)):''}</small></div>`;
+  const bits=[r.v?'sells '+fmtN(r.v)+' a month':'no recent sales',!old&&r.k?`keep <b>${fmtN(r.k)}</b>${r.w?'':' (suggested)'}`:'',r.w&&r.g&&!old&&r.g>r.k*1.2?`sales suggest <b>${fmtN(r.g)}</b>`:'',r.oq?`<span class="oo">${fmtN(r.oq)} on order</span>`:'',r.ol?fmtN(r.ol)+' of the old model left':''].filter(Boolean).join(' · ');
+  return`<div class="iv"><div><span class="bp" style="--c:${c[0]};--t:${c[1]}">${esc(r.b||'Other')}</span><b class="m">${esc(r.c)}</b><span class="sub">${esc([r.h?r.h+' HP':'',r.t,old?'discontinued':''].filter(Boolean).join(' · '))}</span></div>${x}<span class="sub w">${LOCS.map(([,n],i)=>`${esc(n)} <b>${r.q[i]==null?'–':fmtN(r.q[i])}</b>`).join(' · ')}${r.tr?` · on the way <b>${fmtN(r.tr)}</b>`:''}${r.tot==null?'':` · total <b>${fmtN(r.tot)}</b>`}</span><span class="sub w">${bits}</span></div>`}).join('')||'<p class="note">Nothing here.</p>';
+}
+function ivText(){const l=ivPick().filter(IVF.order[1]).sort(IVF.order[2]),g={};for(const r of l)(g[r.b]||(g[r.b]=[])).push(r);return `*Aircon order* ${fmtD(Date.now())}\n`+Object.entries(g).map(([b,a])=>`\n_${b}_\n`+a.map(r=>`${r.c}${r.h?` (${r.h} HP)`:''}: ${r.need}`).join('\n')).join('\n')}
+document.getElementById('v-stock2027').addEventListener('click',e=>{const b=e.target.closest('[data-ivf]');if(b){S.ivf=b.dataset.ivf;render();return}if(e.target.closest('#iv-copy'))copyText(ivText(),'Order list copied. Paste it into WhatsApp.')});
+document.getElementById('iv-q').addEventListener('input',e=>{S.ivq=e.target.value;render()});
+document.getElementById('iv-b').addEventListener('change',e=>{S.ivb=e.target.value;e.target.blur();render()});
+
+/* ---------- Render & events ---------- */
+function render(){
+ try{
+  const a=document.activeElement,fid=a&&a.id,ss=a&&a.selectionStart;
+  const v=view();
+  const tb=location.hash==='#transfer'?'transfer':v;document.querySelectorAll('nav.tabs a').forEach(x=>{const h=x.hash.slice(1);x.setAttribute('aria-current',(h==='transfer'?'transfer':ROUTES[h])===tb?'page':'false')});
+ if(v==='count'){if(location.hash==='#transfer'){if(S.mode!=='xfer'){S.mode='xfer';S.pendList=false}}else if(S.mode==='xfer'){S.mode='count';S.pendList=false}}
+  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+  $('#loc').value=S.loc;
+  {const n=S.holds.filter(h=>h.to===S.loc).length,t=$('#t-xn');t.hidden=!n;t.textContent=n||'';t.setAttribute('aria-label',n?`, ${n} to receive`:'')}
+  if(v==='count')rCount();else if(v==='reorder'){const sp=S.pm==='sup';document.querySelectorAll('#p-mode [data-pm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pm===S.pm));$('#p-one').hidden=sp;$('#p-sup').hidden=!sp;if(sp)rSup();else rPlan()}else if(v==='levels')rLevels();else if(v==='autocount')rAC();else if(v==='stock2027')rIV();else rHistory();
+  $('#t-ac').hidden=$('#t-iv').hidden=!S.acOk;
+  if(fid){const n=document.getElementById(fid);if(n&&n!==document.activeElement){n.focus();try{if(ss!=null)n.setSelectionRange(ss,ss)}catch(e){}}}
+ }catch(e){showErr(e&&e.message||String(e))}
+}
+$('#loc').innerHTML=LOCS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('#loc').addEventListener('change',e=>{const t=topCat();S.loc=e.target.value;ls.set('loc',S.loc);S.pendList=false;if(topCat()!==t&&S.cat===t){S.cat='';S.grp=[]}buildCat();render()});
+if(location.hash==='#order')S.pm='sup';
+window.addEventListener('hashchange',()=>{if(location.hash==='#order')S.pm='sup';render();window.scrollTo(0,0)});
+$('#x-dest').addEventListener('change',e=>{S.xto=e.target.value;ls.set('xto',S.xto);rCount()});
+{const xh=$('#x-hold'),hOf=e=>{const c=e.target.closest('[data-h]');return c&&S.holds.find(h=>h.id===c.dataset.h)};
+xh.addEventListener('change',e=>{const id=e.target.dataset.rt,h=hOf(e);if(!id||!h)return;const d=rx(h),on=e.target.checked;d[id]={...(d[id]||{}),on};saveRx();const w=e.target.closest('.hr'),q=w.querySelector('[data-rq]');w.classList.toggle('on',on);q.disabled=!on;w.closest('.hc').querySelector('.hf').innerHTML=holdFoot(h)});
+xh.addEventListener('input',e=>{const id=e.target.dataset.rq,h=hOf(e);if(!id||!h)return;const v=clean(e.target.value);if(v!==e.target.value)e.target.value=v;const d=rx(h);d[id]={...(d[id]||{}),q:v};saveRx();e.target.classList.toggle('bad',!(num(v)>0)||num(v)>xLeft(h,id));e.target.closest('.hc').querySelector('.hf').innerHTML=holdFoot(h)});
+xh.addEventListener('focusin',e=>{if(e.target.dataset.rq)try{e.target.select()}catch(x){}});
+xh.addEventListener('click',e=>{const h=hOf(e);if(!h)return;const t=e.target;
+ if(t.closest('[data-hall]')){const d=rx(h),ids=xIds(h),on=!ids.every(id=>d[id]?.on);for(const id of ids)d[id]={...(d[id]||{}),on};saveRx();rHold(true);return}
+ if(t.closest('[data-hok]')){recvHold(h);return}
+ if(t.closest('[data-hback]'))backHold(h)})}
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b||b.dataset.mode===S.mode)return;S.mode=b.dataset.mode;rCount()});
+$('#v-count').addEventListener('click',e=>{const t=e.target;let b;
+ if(b=t.closest('[data-ccat]')){S.cat=b.dataset.ccat;S.grp=[];S.qall=false;S.pendList=false;ls.set('cat',S.cat);rCount();return}
+ if(b=t.closest('[data-cst]')){S.cst=b.dataset.cst;S.pendList=false;rCount();return}
+ if(t.closest('[data-qall]')){S.qall=true;S.pendList=false;rCount();return}
+ if(t.closest('[data-cclear]')){S.grp=[];S.cst='';S.csup='';S.q='';$('#c-q').value='';S.pendList=false;rCount()}});
+$('#c-sup').addEventListener('change',e=>{S.csup=e.target.value;S.pendList=false;e.target.blur();rCount()});
+$('#c-qall').addEventListener('change',e=>{S.qall=e.target.checked;S.pendList=false;rCount()});
+$('#c-grps').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(!b)return;const k=+b.dataset.gi,g=S.cgroups[k];S.grp=k<0||!g?[]:S.grp.includes(g)?S.grp.filter(x=>x!==g):[...S.grp,g];rCount()});
+$('#c-q').addEventListener('input',e=>{S.q=e.target.value;rCount()});
+const cl=$('#c-list');
+cl.addEventListener('input',e=>{const t=e.target;if(!t.dataset.id)return;const v=clean(t.value);setDraft(t.dataset.id,v,v!==t.value?t:null);t.closest('.row')?.classList.toggle('typed',v!=='')});
+cl.addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(!b)return;const inp=b.parentElement.querySelector('input');const cur=num(inp.value);const nv=Math.max(0,(cur??0)+(+b.dataset.step));if(cur==null&&+b.dataset.step<0)return;setDraft(inp.dataset.id,String(nv),inp)});
+cl.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.dataset.id)return;e.preventDefault();const ins=[...cl.querySelectorAll('input')];const nx=ins[ins.indexOf(e.target)+1];if(nx){nx.focus();nx.select()}else e.target.blur()});
+cl.addEventListener('focusin',e=>{if(e.target.dataset.id){S.pendList=true;try{e.target.select()}catch(x){}}});
+cl.addEventListener('focusout',()=>{setTimeout(()=>{if(!cl.contains(document.activeElement)&&S.pendList){S.pendList=false;if(view()==='count')rCount()}},150)});
+$('#c-submit').addEventListener('click',reviewDlg);
+$('#wa-copy').addEventListener('click',()=>copyText(waText(),`Copied ${plural(visibleItems().length,'item','items')}. Paste it into WhatsApp.`));
+$('#wa-paste').addEventListener('click',()=>{openDlg(`<h2>Paste filled list</h2><p>Paste the filled-in WhatsApp list for <b>${esc(LOCN[S.loc])}</b>. Lines with a number fill the matching item; blank lines are skipped.</p><textarea id="dlg-paste" placeholder="0916 | 5/8 × 3/8 | boxes: 4"></textarea><div class="acts"><button class="btn" data-close type="button">Cancel</button><button class="btn pri" id="dlg-ok" type="button">Fill numbers</button></div>`,()=>{const r=parsePaste($('#dlg-paste').value);if(!r.hit&&!r.miss.length){toast('No filled lines found. Each line needs a number after the colon.');return false}S.pendList=false;rCount();toast(`Filled ${plural(r.hit,'item','items')}${r.miss.length?`; ${r.miss.length} not recognised (${r.miss.slice(0,3).join(', ')})`:''}. Check, then submit.`)});setTimeout(()=>$('#dlg-paste')?.focus(),30)});
+$('#p-kpis').addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(!b)return;S.pf=b.dataset.pf;rPlan()});
+$('#p-health').addEventListener('click',e=>{const b=e.target.closest('[data-pcat]');if(!b)return;S.pcat=S.pcat===b.dataset.pcat?'':b.dataset.pcat;rPlan()});
+$('#p-lt').addEventListener('click',e=>{if(e.target.closest('[data-pclear]')){S.pcat='';rPlan()}});
+$('#p-table').addEventListener('input',e=>{const t=e.target;if(!t.dataset.oq)return;const v=clean(t.value);if(v!==t.value)t.value=v;S.adj[adjKey(S.loc,t.dataset.oq)]=v});
+$('#p-table').addEventListener('click',e=>{const b=e.target.closest('[data-unorder]');if(!b||!needDb())return;const id=b.dataset.unorder,loc=S.loc,prev=clone(S.orders[loc]?.[id]);writeMerge('orders/'+loc,{items:{[id]:null}}).then(()=>toast('Order cancelled.',{label:'Undo',fn:()=>writeMerge('orders/'+loc,{items:{[id]:prev}}).catch(x=>toast(writeErr(x)))})).catch(x=>toast(writeErr(x)))});
+$('#p-order').addEventListener('click',orderHere);
+$('#p-mode').addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b||b.dataset.pm===S.pm)return;S.pm=b.dataset.pm;ls.set('pm2',S.pm);render()});
+$('#o-add').addEventListener('change',e=>addExtra(e.target.value));
+$('#o-add').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addExtra(e.target.value)}});
+$('#o-outs').addEventListener('click',e=>{const b=e.target.closest('[data-out]');if(!b)return;const k=b.dataset.out;resetPk();S.out=S.out.includes(k)?S.out.filter(x=>x!==k):LOCS.map(l=>l[0]).filter(x=>x===k||S.out.includes(x));ls.set('out',S.out);rSup()});
+$('#o-sups').addEventListener('click',e=>{const b=e.target.closest('[data-sup]');if(!b)return;if(b.dataset.all)S.sup=null;else{const v=b.dataset.sup,l=S.sup?S.sup.slice():[],x=l.indexOf(v);if(x<0)l.push(v);else l.splice(x,1);S.sup=l.length?l:null}ls.set('sup',S.sup);rSup()});
+$('#o-table').addEventListener('input',e=>{const t=e.target;
+ if('pkv' in t.dataset){const v=t.value.replace(/[^0-9]/g,'');if(v!==t.value)t.value=v;return}
+ if(!t.dataset.sq)return;let v=clean(t.value);if(t.dataset.deal)v=v.replace(/[.].*/,'');if(v!==t.value)t.value=v;S.adj[adjKey(t.dataset.sq,t.dataset.id)]=v;t.classList.remove('dim');
+ const r=supAll().find(x=>x.i.id===t.dataset.id);const c=$('#o-table').querySelector(`[data-tot="${CSS.escape(t.dataset.id)}"]`);if(c&&r)c.textContent=totTxt(r);if(t.dataset.deal)patchStatus(t.dataset.deal);updSupBar()});
+$('#o-table').addEventListener('change',e=>{const t=e.target;
+ if('pkv' in t.dataset){const id=t.dataset.pkv,v=t.value.trim();if(v==='')delete S.pk[id];else S.pk[id]=Math.min(20,whole(v));keepFocus(rSup);return}
+ if(t.dataset.deal)patchDeal(t.dataset.deal)});
+$('#o-table').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.pkw'))S.pkw[d.dataset.pk]=d.open},true);
+$('#o-table').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+ if(x.unextra){const id=x.unextra;S.extra=S.extra.filter(y=>y!==id);for(const[k]of LOCS)delete S.adj[adjKey(k,id)];rSup();return}
+ if(x.pkstep){const dp=S.dp[x.pk];if(!dp)return;S.pk[x.pk]=Math.max(0,Math.min(20,dp.k+(+x.pkstep)));keepFocus(rSup);return}
+ if(x.pkuse){delete S.pk[x.pkuse];rSup();return}
+ if(x.pfree){S.pfree[x.pfree]=x.to;rSup();return}
+ if(x.pkfit){S.fit[x.pkfit]=!S.fit[x.pkfit];rSup();return}
+ if(x.pkfillit){const d=S.dealById[x.pkfillit];if(d)for(const m of d.items)if(S.dealOf[m]===d.id)for(const[k]of selOuts())delete S.adj[adjKey(k,m)];rSup();return}
+ if(x.pkzero){S.pk[x.pkzero]=0;rSup();return}
+ if(x.pkedit)dealDlg(x.pkedit)});
+$('#o-table').addEventListener('keydown',e=>{if(e.key==='Enter'&&'pkv' in e.target.dataset){e.preventDefault();e.target.blur();return}if(e.key!=='Enter'||!e.target.dataset.sq)return;e.preventDefault();const ins=[...$('#o-table').querySelectorAll('input[data-sq]')];const nx=ins[ins.indexOf(e.target)+1];if(nx){nx.focus();nx.select()}else e.target.blur()});
+$('#o-table').addEventListener('focusin',e=>{if(e.target.dataset.sq)try{e.target.select()}catch(x){}});
+$('#o-bar').addEventListener('click',e=>{if(e.target.closest('#o-prev'))supPreview()});
+$('#o-copy').addEventListener('click',()=>copySup());
+$('#o-mark').addEventListener('click',()=>markSupOrdered());
+$('#s-cats').addEventListener('click',e=>{const b=e.target.closest('[data-scat]');if(!b)return;S.scat=b.dataset.scat;ls.set('scat',S.scat);rLevels()});
+$('#s-sup').addEventListener('change',e=>{S.ssup=e.target.value;e.target.blur();rLevels()});
+$('#s-q').addEventListener('input',e=>{S.sq=e.target.value;rLevels()});
+$('#s-table').addEventListener('input',e=>{const t=e.target;if(!t.dataset.loc||!t.dataset.id)return;const v=clean(t.value);if(v!==t.value)t.value=v;const k=t.dataset.loc;setLv(k,t.dataset.id,'par',v);const cur=S.levels[k]?.[t.dataset.id]||{};t.classList.toggle('ch',num(v)!==num(cur.par));
+ const id=t.dataset.id,ai=document.getElementById('lv-all-'+id);if(ai){const off=ai.value!==''&&ownLv(id);ai.classList.toggle('off',off);const sub=ai.nextElementSibling,oh=onHand('all',id);if(sub)sub.textContent=off?'not used':(oh!=null?'has '+fmtN(oh):'')}updateLvBar()});
+$('#s-table').addEventListener('click',e=>{const o=e.target.closest('[data-fillopen]');if(o){const gi=+o.dataset.fillopen;S.fill=S.fill===gi?-1:gi;rLevels();if(S.fill===gi)setTimeout(()=>$('#gf-'+gi+'-'+LVCOLS[0][0])?.focus(),20);return}
+ const f=e.target.closest('[data-fill]');if(f){const gi=+f.dataset.fill,gr=S.sgroups[gi];if(!gr)return;let any=false;for(const[k]of LVCOLS){const v=clean($('#gf-'+gi+'-'+k)?.value||'');if(v==='')continue;any=true;for(const i of gr.items)setLv(k,i.id,'par',v)}if(!any){toast('Type a number in at least one box first.');return}S.fill=-1;rLevels();toast(`Filled ${plural(gr.items.length,'item','items')} in ${gr.name}. Press Save levels to keep them.`);return}
+ const ed=e.target.closest('[data-edit]');if(ed)itemDlg(ed.dataset.edit)});
+$('#s-save').addEventListener('click',saveLevels);
+$('#s-undo').addEventListener('click',()=>{S.lvDraft={};rLevels()});
+$('#s-pastelv').addEventListener('click',pasteLvDlg);
+$('#s-additem').addEventListener('click',()=>itemDlg(null));
+$('#s-deals').addEventListener('click',dealsDlg);
+$('#h-loc').addEventListener('click',e=>{const b=e.target.closest('[data-hloc]');if(!b)return;S.hloc=b.dataset.hloc;rHistory()});
+$('#h-type').addEventListener('click',e=>{const b=e.target.closest('[data-htype]');if(!b)return;S.htype=b.dataset.htype;rHistory()});
+$('#h-q').addEventListener('input',e=>{S.hq=e.target.value;rHistory()});
+$('#h-when').addEventListener('change',e=>{S.hwhen=e.target.value;rHistory()});
+
+let namesBusy=false;
+async function names(){
+ if(!user||namesBusy)return;const ids=new Set();
+ for(const L in S.stock)for(const k in S.stock[L]){const b=S.stock[L][k]?.by;if(b)ids.add(String(b))}
+ for(const l of [...S.log,...S.holds]){if(l.by)ids.add(String(l.by));if(l.gotBy)ids.add(String(l.gotBy))}
+ const want=[...ids].filter(i=>!(i in S.names));if(!want.length)return;
+ namesBusy=true;try{const ps=await user.profiles(want);for(const i of want)S.names[i]=ps?.[i]?.name||''}catch(e){for(const i of want)S.names[i]=''}namesBusy=false;render();
+}
+function listen(coll,fn,timer,q){try{(q||db.collection(coll)).onSnapshot(s=>{try{fn(s)}catch(e){showErr(e.message)}if(coll==='catalog'&&!s.metadata?.fromCache){clearTimeout(timer);S.state='ready'}render()},e=>{clearTimeout(timer);if(coll==='catalog'){S.state='error'}render()})}catch(e){showErr(e.message)}}
+async function boot(){
+ render();
+ const timer=setTimeout(()=>{if(S.state==='loading'){S.state='slow';render()}},10000);
+ try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ try{user=window.claude?await window.claude.use('user'):null}catch(e){user=null}
+ if(user){try{const c=await user.canEdit();S.canEdit=c==null?true:!!c;S.acOk=c===true}catch(e){}try{S.me=await user.id()}catch(e){}try{if(typeof user.can==='function'){const w=await user.can('data.write');if(w===false)S.ro=true}}catch(e){}}
+ if(!db){clearTimeout(timer);S.state='nodb';S.ro=true;render();return}
+ if(S.acOk){try{db.collection('recon').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='latest');let R=d?d.data():null;const lv=s.docs.find(x=>x.id==='live')?.data();if(R&&lv&&lv.at>R.at){const fix=r=>{const v=lv.b?.[r.l]?.[r.ids[0]];return v==null?r:{...r,s:v}};R={...R,at:lv.at,rows:[...(R.rows||[]),...(R.z||[]).map(r=>({...r,s:0}))].map(fix),z:[],neg:lv.neg||[]}}S.recon=R;S.inv=s.docs.find(x=>x.id==='inv27')?.data()||null;S.ivRead=true;if(!d)S.acErr='no data yet';render()},e=>{S.acErr=e&&e.message||'not allowed';render()})}catch(e){S.acErr=e.message}}
+ listen('catalog',s=>{S.raw={};for(const d of s.docs)S.raw[d.id]=d.data()||{};buildCat()},timer);
+ listen('stock',s=>{S.stock={};for(const d of s.docs)S.stock[d.id]=d.data()?.items||{};names()},timer);
+ listen('levels',s=>{S.levels={};S.pkRaw={};for(const d of s.docs){if(d.id==='packages'){S.pkRaw=d.data()?.packages||{};continue}S.levels[d.id]=d.data()?.items||{}}parseDeals()},timer);
+ listen('orders',s=>{S.orders={};for(const d of s.docs)S.orders[d.id]=d.data()?.items||{}},timer);
+ listen('log',s=>{S.log=s.docs.map(d=>({id:d.id,...(d.data()||{})}));calcHold();names()},timer,db.collection('log').orderBy('at','desc').limit(300));
+ /* Its own query, so an old transfer that is still waiting is never lost behind the latest 300 entries. */
+ try{db.collection('log').where('st','==','hold').onSnapshot(s=>{S.holdQ=s.docs.map(d=>({id:d.id,...(d.data()||{})}));calcHold();names();render()},()=>{S.holdQ=null;calcHold();render()})}catch(e){}
+}
+let started=false;
+function start(data){if(started)return;started=true;try{if(data&&data.draft&&typeof data.draft==='object')S.draft=data.draft}catch(e){}try{window.claude?.hot?.snapshot?.(()=>({draft:S.draft}))}catch(e){}boot()}
+try{if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{})}catch(e){start({})}
+setTimeout(()=>start({}),1500);
+}
+</script>
+</body>
+</html>

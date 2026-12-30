@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, Roboto, Arial, sans-serif; background: #eef2f6; color: #1b2430; }
+    header { background: #0b4f8a; color: #fff; padding: 10px 12px; }
+    header h1 { margin: 0; font-size: 16px; }
+    header p { margin: 2px 0 0; font-size: 12px; opacity: .85; }
+    main { max-width: 640px; margin: 0 auto; padding: 8px 8px 32px; }
+    .card { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .card h2 { margin: 0 0 6px; font-size: 13px; color: #0b4f8a; text-transform: uppercase; letter-spacing: .04em; }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin: 7px 0 3px; }
+    input, textarea { width: 100%; padding: 7px 9px; font-size: 16px; border: 1px solid #c9d3de; border-radius: 8px; background: #fff; }
+    textarea { resize: vertical; }
+    .row { display: flex; gap: 8px; }
+    .row > div { flex: 1; }
+    #items { --bg:#fff; --ink:#1b2430; --mut:#51606f; --line:#c9d3de; --rule:#8fa1b3; --tint:#f1f6fb; --btn:#0b4f8a; --link:#0b4f8a; --red:#b5301f; border:1.5px solid var(--rule); border-radius:8px; overflow:hidden; font-size:14px; line-height:1.3; }
+    #items *{min-width:0}
+    #items label{margin:0}
+    #items button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+    #items button:disabled{opacity:.45;cursor:default}
+    #items :focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+    #items .err{margin:0;color:var(--red);font-weight:600}
+    #items ::placeholder{color:var(--mut);opacity:.85}
+    #items .item+.item{border-top:1px solid var(--rule)}
+    #items .ih{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;min-height:46px;cursor:pointer}
+    #items .ih b{align-self:stretch;display:grid;place-items:center;border-right:1px solid var(--rule);font-size:17px}
+    #items .ih span{padding:6px 10px;font-weight:600;font-size:15px;line-height:1.2}
+    #items .ih input{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:0 10px 0 2px;border:2px solid var(--mut);border-radius:3px;background:var(--bg) center/20px no-repeat;cursor:pointer}
+    #items .ih input:checked,#items .ck input:checked{border-color:var(--btn);background-color:var(--btn);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 13l5 5L20 6' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+    #items .item.on .ih b{background:var(--btn);color:#fff}
+    #items .ib{display:grid;gap:7px;padding:8px;background:var(--tint);border-top:1px solid var(--rule)}
+    #items .ln{display:grid;gap:5px}
+    #items .ln+.ln{border-top:1px dashed var(--mut);padding-top:8px}
+    #items .uh{font-weight:700;font-size:14px;color:var(--btn)}
+    #items .h2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
+    #items .seg{display:flex}
+    #items .seg button,#items .chips button{flex:1;min-height:38px;padding:0 3px;border:1.5px solid var(--mut);background:var(--bg);font-weight:600;font-size:14px;white-space:nowrap}
+    #items .seg button+button{margin-left:-1.5px}
+    #items .seg{align-items:stretch}
+    #items .seg button:first-child{border-radius:3px 0 0 3px}
+    #items .seg button:last-child{border-radius:0 3px 3px 0}
+    #items .chips{display:flex;flex-wrap:wrap;gap:4px}
+    #items .chips button{border-radius:3px;border-color:var(--line);min-width:52px}
+    #items button[aria-pressed=true]{background:var(--btn)!important;border-color:var(--btn)!important;color:#fff!important;position:relative;z-index:1}
+    #items .in{width:100%;min-height:38px;padding:4px 8px;border:1.5px solid var(--mut);border-radius:3px;background:var(--bg);font-size:16px;font-weight:500}
+    #items textarea.in{min-height:60px;resize:vertical;line-height:1.35}
+    #items .step{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;border:1.5px solid var(--mut);border-radius:3px;background:var(--bg);min-height:40px}
+    #items .step button{border:0;background:none;font-size:22px;line-height:1;font-weight:500;color:var(--link)}
+    #items .step span{display:grid;align-content:center;justify-items:center;font-size:12px;line-height:1.1;color:var(--mut)}
+    #items .step span b{font-size:17px;color:var(--ink)}
+    #items .pt{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:8px;font-weight:500}
+    #items .pt .step{min-height:38px}
+    #items .pt .step span b{font-size:17px}
+    #items .parts{display:grid;gap:4px}
+    #items .mt{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+    #items .prs{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:4px}
+    #items .lk{border:0;background:none;padding:4px 4px;min-height:36px;font-weight:600;color:var(--link);text-decoration:underline;text-underline-offset:3px;justify-self:start;text-align:left}
+    #items .lk.red{color:var(--red)}
+    #items .types,#items .caps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+    #items .types{grid-template-columns:1fr 1fr 1fr 1fr}
+    #items .types button,#items .caps button{min-height:38px;padding:3px 3px;border:1.5px solid var(--line);border-radius:3px;background:var(--bg);font-weight:600;font-size:13px;line-height:1.15}
+    #items .caps button b{display:block;font-size:14.5px}
+    #items .caps button small{display:block;font-size:10.5px;font-weight:500;opacity:.85}
+    #items .seg button{font-size:13.5px;line-height:1.15;white-space:normal}
+    #sigPad { width: 100%; height: 150px; border: 2px dashed #9fb0c2; border-radius: 8px; background: #fafcff; touch-action: none; display: block; }
+    .preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .preview img { width: 76px; height: 76px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; cursor: pointer; }
+    .pick { margin-top: 4px; }
+    #repImg { display: none; width: 100%; margin-top: 8px; border: 1px solid #c9d3de; border-radius: 6px; }
+    .btn { display: block; width: 100%; padding: 12px; font-size: 16px; text-align: center; text-decoration: none; font-weight: 700; border: 0; border-radius: 8px; cursor: pointer; margin-top: 10px; }
+    .btn-primary { background: #0b4f8a; color: #fff; }
+    .btn-primary:disabled { background: #8aa4bd; }
+    .btn-light { background: #e4e9ef; color: #1b2430; padding: 9px; font-size: 14px; }
+    #status { margin-top: 12px; font-size: 14px; text-align: center; min-height: 20px; }
+    .req { color: #c0392b; }
+    .done { text-align: center; padding: 20px 10px; }
+    .done label { text-align: left; }
+    .btn-wa { background: #1fa855; color: #fff; }
+    .hint { font-size: 12.5px; color: #5b6b7c; margin: 6px 0 0; }
+    .warn { font-size: 13px; color: #b5301f; font-weight: 600; }
+    .done h2 { color: #1e8449; font-size: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Maintenance &amp; Service Report</h1>
+    <p><?= companyName ?></p>
+    <span id="coInfo" hidden data-addr="<?= companyAddress ?>" data-phone="<?= companyPhone ?>"></span>
+  </header>
+
+  <main id="formWrap">
+    <div class="card">
+      <h2>Job details</h2>
+      <div class="row">
+        <div><label>SR No.</label><input id="srNo" value="Auto: SRYYMM-XXX" disabled style="background:#eef2f6;color:#5b6b7c"></div>
+        <div><label>Date <span class="req">*</span></label><input id="date" type="date"></div>
+      </div>
+      <div class="row">
+        <div><label>Time In</label><input id="timeIn" type="time"></div>
+        <div><label>Time Out</label><input id="timeOut" type="time"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Client</h2>
+      <label>Client Name <span class="req">*</span></label><input id="clientName">
+      <label>Contact No.</label><input id="contact" type="tel">
+      <label>Client Email (PDF will be sent here)</label><input id="email" type="email" placeholder="optional">
+      <label>Address</label><textarea id="address" rows="2"></textarea>
+      <label>Person In Charge</label><input id="personInCharge">
+    </div>
+
+    <div class="card">
+      <h2>Work done</h2>
+      <p style="margin:0 0 10px;font-size:13px;color:#5b6b7c">Tick what was done, then fill in the details.</p>
+      <div id="items"></div>
+      <label>Remarks</label><textarea id="remarks" rows="3"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Photos (optional)</h2>
+      <p class="hint" style="margin:0">Photo of the job, the unit or the client's company.</p>
+      <div class="row">
+        <div><label class="btn btn-light pick">Take photo<input type="file" id="cam" accept="image/*" capture="environment" hidden></label></div>
+        <div><label class="btn btn-light pick">From gallery<input type="file" id="photos" accept="image/*" multiple hidden></label></div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <p class="hint" id="photoHint" style="display:none">Tap a photo to remove it.</p>
+    </div>
+
+    <div class="card">
+      <h2>Sign off</h2>
+      <label>Serviced By <span class="req">*</span></label><input id="servicedBy">
+      <label>Client Signature <span class="req">*</span></label>
+      <canvas id="sigPad"></canvas>
+      <button type="button" class="btn btn-light" onclick="clearSig()">Clear signature</button>
+    </div>
+
+    <button type="button" class="btn btn-primary" id="submitBtn" onclick="submitForm()">Submit Report</button>
+    <div id="status"></div>
+  </main>
+
+  <main id="doneWrap" style="display:none">
+    <div class="card done">
+      <h2 id="doneTitle">Report submitted ✔</h2>
+      <p id="doneText"></p>
+      <div id="waBox">
+        <label for="waNo">Client WhatsApp number</label>
+        <input id="waNo" type="tel" placeholder="e.g. 012-345 6789" oninput="setWa()">
+        <a class="btn btn-wa" id="waBtn" target="_blank" rel="noopener">Send report to client on WhatsApp</a>
+        <p class="hint">WhatsApp opens with the message and PDF link ready. Press Send there.</p>
+        <p class="warn" id="waWarn" style="display:none"></p>
+        <div class="row">
+          <div><a class="btn btn-light" id="pdfOpen" target="_blank" rel="noopener">Open PDF</a></div>
+          <div><button type="button" class="btn btn-light" onclick="copyLink()">Copy PDF link</button></div>
+        </div>
+        <input id="pdfLink" readonly style="margin-top:8px;font-size:13px;color:#5b6b7c">
+        <button type="button" class="btn btn-wa" id="picBtn" onclick="sharePic()">Send report as a picture</button>
+        <p class="hint" id="picHint">Makes a picture of the report. Pick WhatsApp, then the client.</p>
+        <img id="repImg" alt="Service report picture">
+      </div>
+      <button type="button" class="btn btn-light" id="editBtn" onclick="editReport()" style="display:none;margin-bottom:8px">Edit this report</button>
+      <button type="button" class="btn btn-primary" onclick="location.reload()">New Report</button>
+    </div>
+  </main>
+
+  <script>
+
+    // ---------- Work done: the same six items and controls as on the Claude page ----------
+    var Work=(()=>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const at=(o,k)=>k.split('.').reduce((x,p)=>x==null?x:x[p],o),put=(o,k,v)=>{const p=k.split('.'),l=p.pop();(p.length?at(o,p.join('.')):o)[l]=v};
+const TYPES=['Wall Mounted','Ceiling Cassette','Ceiling Exposed','Others'],GAS=['R22','R410','R32'],CAPS=[['1HP','8,000 - 10,500 BTU'],['1.5HP','11,000 - 13,500 BTU'],['2HP','15,000 - 19,000 BTU'],['2.5HP','20,500 - 26,000 BTU'],['3HP','28,000 - 31,000 BTU']].map(([h,b])=>[h+' ('+b+')',h,b]);
+const ITEMS=['','Checking & servicing','Dismantling & overhaul','Checking & charging gas','Installation or dismantle','Supply & replace faulty part','Others'];
+const PARTS=[['pcb','PCB / electronic controller'],['sensor','Sensor'],['coil','Coil (ID/OD)'],['fan','Fan motor'],['capacitor','Capacitor'],['pump','Drain pump'],['compressor','Compressor']];
+const MATS=[['copper','Copper'],['casing','PVC casing'],['wire','Wire'],['socket','Socket'],['blow','Blow pipe'],['pvc','PVC pipe']];
+const CHARGE={check:'checked',part:'partial top-up',full:'full charge'};
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const str=v=>typeof v==='string'?v:v==null||typeof v==='object'?'':String(v),num=v=>Math.max(0,Math.min(999,Math.round(+v)||0));
+const unitLine=()=>({type:'',typeOther:'',cap:'',indoor:1,outdoor:0});
+const LINE={1:unitLine,2:unitLine,3:()=>({type:'',typeOther:'',cap:'',gas:'',charge:'check',pressure:'',unit:'PSI',qty:1}),4:()=>({job:'',type:'',typeOther:'',cap:'',qty:1}),6:()=>({loc:'',type:'',typeOther:'',cap:'',qty:1,mats:{}})};
+function normWork(w){
+ const i=+(w&&w.i);
+ if(i>=1&&i<=4){const d=LINE[i]();return{i,lines:(Array.isArray(w.lines)?w.lines:[]).slice(0,30).map(l=>{const o={};for(const k in d)o[k]=typeof d[k]==='number'?num(l&&l[k]):str(l&&l[k]).trim();return o})}}
+ if(i===5){const parts={};for(const[k]of PARTS)if(num(w.parts&&w.parts[k]))parts[k]=num(w.parts[k]);return{i,parts,type:str(w.type).trim(),typeOther:str(w.typeOther).trim(),cap:str(w.cap).trim()}}
+ if(i===6){const mt=m=>{const o={};for(const[k]of MATS){const v=str(m&&m[k]).trim();if(v)o[k]=v}return o};const src=Array.isArray(w.lines)?w.lines:[{type:w.type,typeOther:w.typeOther,cap:w.cap,qty:+w.qty||1,mats:w.mats}];return{i,text:str(w.text).trim(),lines:src.slice(0,30).map(l=>({loc:str(l&&l.loc).trim(),type:str(l&&l.type).trim(),typeOther:str(l&&l.typeOther).trim(),cap:str(l&&l.cap).trim(),qty:Math.max(1,num(l&&l.qty)),mats:mt(l&&l.mats)})).filter(l=>l.loc||l.type||l.cap||Object.keys(l.mats).length)}}
+ return null}
+const unit=l=>[l.type==='Others'?(l.typeOther||'Others'):l.type,l.cap].filter(Boolean).join(' '),n1=l=>Math.max(l.indoor,l.outdoor),sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+function say(w){
+ const j=(l,t)=>[unit(l),t].filter(Boolean).join(': ');
+ if(w.i<3)return w.lines.map(l=>j(l,[l.indoor&&l.indoor+' indoor',l.outdoor&&l.outdoor+' outdoor'].filter(Boolean).join(', '))).join('\n');
+ if(w.i===3)return w.lines.map(l=>j(l,[[l.gas,CHARGE[l.charge]].filter(Boolean).join(' '),l.pressure&&l.pressure+' '+l.unit,plural(l.qty,'unit')].filter(Boolean).join(', '))).join('\n');
+ if(w.i===4)return w.lines.map(l=>[l.job==='out'?'Dismantle':'Install',unit(l),'× '+l.qty].filter(Boolean).join(' ')).join('\n');
+ if(w.i===5)return PARTS.filter(([k])=>w.parts[k]).map(([k,t])=>t+' × '+w.parts[k]).join(', ')+(unit(w)?' ('+unit(w)+')':'');
+ const many=w.lines.length>1;return[w.text,...w.lines.map((l,n)=>{const head=[many&&'Unit '+(n+1),l.loc].filter(Boolean).join(' - '),u=[unit(l),(l.type||l.cap)&&'× '+l.qty].filter(Boolean).join(' '),m=MATS.filter(([k])=>l.mats[k]).map(([k,t])=>t+': '+l.mats[k]).join(', ');return[head&&head+':',u,m&&(u?'- ':'')+m].filter(Boolean).join(' ')})].filter(Boolean).join('\n')}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const seg=(k,l,opts,v)=>`<div class="seg" role="group" aria-label="${l}">${opts.map(o=>{const[a,t]=Array.isArray(o)?o:[o,o];return`<button type="button" data-k="${k}" data-v="${a}" aria-pressed="${v===a}">${t}</button>`}).join('')}</div>`;
+const stepper=(k,v,t,min=0)=>`<div class="step"><button type="button" data-k="${k}" data-d="-1" aria-label="One less, ${t}"${v<=min?' disabled':''}>−</button><span><b>${v}</b>${t}</span><button type="button" data-k="${k}" data-d="1" aria-label="One more, ${t}">+</button></div>`;
+const text=(k,v,ph,l,x='')=>`<input class="in" data-t="${k}" id="t-${k.replace(/\./g,'-')}-${x}" value="${esc(v)}" placeholder="${ph}" aria-label="${l}" maxlength="${/pressure/.test(k)?12:/mats|qty/.test(k)?40:60}" autocomplete="off">`;
+const isOther=(k,v,i)=>!!v&&!CAPS.some(c=>c[0]===v)||!!S.co[i+':'+k];
+const chips=(k,v,i)=>`<div class="caps" role="group" aria-label="Capacity">${CAPS.map(([c,h,b])=>`<button type="button" data-k="${k}" data-v="${c}" aria-pressed="${v===c}"><b>${h}</b><small>${b}</small></button>`).join('')}<button type="button" data-co="${k}" aria-pressed="${isOther(k,v,i)}"><b>Others</b><small>Other BTU / model</small></button></div>${isOther(k,v,i)?text(k,CAPS.some(c=>c[0]===v)?'':v,'Enter BTU or model no.','Other capacity',i):''}`;
+const typePick=(k,v,ko,vo,i)=>`<div class="types" role="group" aria-label="Type of unit">${TYPES.map(t=>`<button type="button" data-k="${k}" data-v="${t}" aria-pressed="${v===t}">${t}</button>`).join('')}</div>${v==='Others'?text(ko,vo,'Type or model of unit','Other type of unit',i):''}`;
+function body(i,w){
+ const er=S.errs[i]?`<p class="err">${S.errs[i]}</p>`:'';
+ if(i===5)return er+`<div class="parts">${PARTS.map(([k,t])=>`<div class="pt"><span>${t}</span><div class="step"><button type="button" data-k="parts.${k}" data-d="-1" aria-label="One less ${t}"${w.parts[k]?'':' disabled'}>−</button><span><b>${w.parts[k]||0}</b></span><button type="button" data-k="parts.${k}" data-d="1" aria-label="One more ${t}">+</button></div></div>`).join('')}</div><div class="ln"><span class="mt">Type of unit</span>${typePick('type',w.type,'typeOther',w.typeOther,i)}<span class="mt">Size of the unit</span>${chips('cap',w.cap,i)}</div>`;
+ if(i===6)return er+`<label class="mt" for="t-text-6">What was done</label><textarea class="in" data-t="text" id="t-text-6" maxlength="1500" style="margin-top:-4px" placeholder="Optional if you fill in materials below">${esc(w.text)}</textarea>`+w.lines.map((l,n)=>{const p='lines.'+n+'.';return`<div class="ln"><span class="uh">Unit ${n+1}</span>${text(p+'loc',l.loc,'Room or location, e.g. Master bedroom','Room or location',6)}<span class="mt">Type of unit</span>${typePick(p+'type',l.type,p+'typeOther',l.typeOther,6)}<span class="mt">Capacity</span>${chips(p+'cap',l.cap,6)}<div class="h2">${stepper(p+'qty',l.qty,'Units',1)}</div><span class="mt">Materials for this unit, with the amount</span><div class="h2" style="margin-top:-4px">${MATS.map(([k,t])=>`<label class="mt" for="t-${(p+'mats.'+k).replace(/\./g,'-')}-6">${t}${text(p+'mats.'+k,l.mats[k]||'',k==='socket'||k==='blow'?'e.g. 1 unit':'e.g. 10 ft',t,6)}</label>`).join('')}</div>${w.lines.length>1?`<button type="button" class="lk red" data-rm="${n}">Remove unit ${n+1}</button>`:''}</div>`}).join('')+`<button type="button" class="lk" data-add="1">+ Add another unit</button>`;
+ return er+w.lines.map((l,n)=>{const p='lines.'+n+'.';return`<div class="ln">${i===4?seg(p+'job','Install or dismantle',[['in','Install'],['out','Dismantle']],l.job):''}<span class="mt">Type of unit</span>${typePick(p+'type',l.type,p+'typeOther',l.typeOther,i)}<span class="mt">Capacity</span>${chips(p+'cap',l.cap,i)}${
+  i<3?`<div class="h2">${stepper(p+'indoor',l.indoor,'Indoor')}${stepper(p+'outdoor',l.outdoor,'Outdoor')}</div>`:
+  i===3?`<div class="h2">${seg(p+'gas','Gas',GAS,l.gas)}${stepper(p+'qty',l.qty,'Units',1)}</div>${seg(p+'charge','Charge',[['check','Checked only'],['part','Partial top-up'],['full','Full charge']],l.charge)}<div class="h2">${text(p+'pressure',l.pressure,'Pressure','Pressure',i)}${seg(p+'unit','Pressure unit',['PSI','BAR'],l.unit)}</div>`:
+  `<div class="h2">${stepper(p+'qty',l.qty,'Units',1)}</div>`}${w.lines.length>1?`<button type="button" class="lk red" data-rm="${n}">Remove this one</button>`:''}</div>`}).join('')+`<button type="button" class="lk" data-add="1">Add another size or type</button>`}
+const S={errs:{},on:{},co:{},w:{1:{lines:[LINE[1]()]},2:{lines:[LINE[2]()]},3:{lines:[LINE[3]()]},4:{lines:[LINE[4]()]},5:{parts:{},type:'',typeOther:'',cap:''},6:{text:'',lines:[LINE[6]()]}}};
+const itemHtml=i=>{const on=!!S.on[i];return`<div class="item${on?' on':''}" data-i="${i}"><label class="ih" for="it${i}"><b>${i}</b><span>${esc(ITEMS[i])}</span><input type="checkbox" id="it${i}"${on?' checked':''}></label>${on?`<div class="ib">${body(i,S.w[i])}</div>`:''}</div>`};
+function paintItem(i,b){
+ const sel=b&&(b.id?'#'+b.id:b.dataset.k?`[data-k="${b.dataset.k}"]`+(b.dataset.d?`[data-d="${b.dataset.d}"]`:`[data-v="${b.dataset.v}"]`):'[data-add]');
+ $(`.item[data-i="${i}"]`).outerHTML=itemHtml(i);
+ if(sel){const x=$(`.item[data-i="${i}"] `+sel);if(x)x.focus({preventScroll:true})}}
+const box=$('#items');box.innerHTML=[1,2,3,4,5,6].map(itemHtml).join('');
+box.addEventListener('change',e=>{if(e.target.type!=='checkbox')return;const i=+e.target.closest('.item').dataset.i;S.on[i]=e.target.checked;delete S.errs[i];paintItem(i,e.target)});
+box.addEventListener('input',e=>{const t=e.target;if(!t.dataset.t)return;const it=t.closest('.item'),k=t.dataset.t;put(S.w[it.dataset.i],k,t.value);for(const b of $$('.chips button',it))if(b.dataset.k===k)b.setAttribute('aria-pressed',b.dataset.v===t.value)});
+box.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const i=+b.closest('.item').dataset.i,w=S.w[i],k=b.dataset.k;
+ if(b.dataset.co){const c=b.dataset.co,f=i+':'+c,on=isOther(c,at(w,c),i);if(on){delete S.co[f];put(w,c,'')}else{S.co[f]=1;if(CAPS.some(x=>x[0]===at(w,c)))put(w,c,'')}delete S.errs[i];paintItem(i);if(!on){const x=$('#t-'+c.replace(/\./g,'-')+'-'+i);if(x)x.focus()}return}
+ if(k&&/cap$/.test(k))delete S.co[i+':'+k];
+ if(b.dataset.add){const l=w.lines[w.lines.length-1],x=LINE[i]();for(const q of['type','typeOther','job','gas','charge','unit'])if(q in x)x[q]=l[q];w.lines.push(x)}
+ else if(b.dataset.rm){if(!confirm('Remove this one?'))return;w.lines.splice(+b.dataset.rm,1)}
+ else if(b.dataset.d)put(w,k,Math.max(/qty$/.test(k)?1:0,Math.min(99,(at(w,k)||0)+ +b.dataset.d)));
+ else put(w,k,at(w,k)===b.dataset.v&&!/(charge|unit)$/.test(k)?'':b.dataset.v);
+ delete S.errs[i];paintItem(i,b);if(/type$/.test(k||'')&&at(w,k)==='Others'){const x=$('#t-'+k.replace(/\./g,'-')+'Other-'+i);if(x)x.focus()}});
+return{
+ get:()=>[1,2,3,4,5,6].filter(i=>S.on[i]).map(i=>normWork({i,...S.w[i]})),
+ rows:list=>list.map(normWork).filter(Boolean).map(w=>({label:ITEMS[w.i],text:say(w)})),
+ // the first thing still missing, or ''. The message also shows inside its item
+ check(){
+  const d=S,e={};
+  if(![1,2,3,4,5,6].some(i=>d.on[i]))return'Please tick the work done.';
+  for(const i of[1,2])if(d.on[i]&&d.w[i].lines.some(l=>!l.indoor&&!l.outdoor))e[i]='Set how many units, indoor or outdoor.';
+  if(d.on[3]&&d.w[3].lines.some(l=>l.charge!=='check'&&!l.gas))e[3]='Choose the gas: R22, R410 or R32.';
+  if(d.on[4]&&d.w[4].lines.some(l=>!l.job))e[4]='Choose Install or Dismantle.';
+  if(d.on[5]&&!Object.values(d.w[5].parts).some(n=>n>0))e[5]='Set how many of each part.';
+  if(d.on[6]&&!d.w[6].text.trim()&&!d.w[6].lines.some(l=>l.loc.trim()||l.type||l.cap||Object.values(l.mats).some(v=>str(v).trim())))e[6]='Write what was done, or fill in a unit or its materials.';
+  S.errs=e;const bad=Object.keys(e);if(!bad.length)return'';
+  for(const i of bad)paintItem(+i);$(`.item[data-i="${bad[0]}"]`).scrollIntoView({block:'start'});return e[bad[0]]}}})();
+    (function () {   // today on this phone (valueAsDate gives yesterday before 8am in Malaysia)
+      var n = new Date(), p = function (x) { return ('0' + x).slice(-2); };
+      document.getElementById('date').value = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+    })();
+
+    // ---------- Opened from the crew job sheet: fill in that job's details ----------
+    // The link ends in #job=... Without it the form behaves as before. Only empty boxes are filled.
+    (function () {
+      if (!window.google || !google.script || !google.script.url) return;
+      google.script.url.getLocation(function (loc) {
+        var m = /^#?job=([\w-]+)$/.exec((loc && loc.hash) || ''), d;
+        if (!m) return;
+        try {
+          var bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+          d = JSON.parse(decodeURIComponent(bin.replace(/[\s\S]/g, function (c) { return '%' + ('0' + c.charCodeAt(0).toString(16)).slice(-2); })));
+        } catch (e) { return; }
+        ['clientName', 'contact', 'address', 'remarks', 'servicedBy'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && !el.value && typeof d[id] === 'string') el.value = d[id].slice(0, 300);
+        });
+        if (/^\d{4}-\d\d-\d\d$/.test(d.date || '')) document.getElementById('date').value = d.date;
+      });
+    })();
+
+    // ---------- Signature pad ----------
+    var canvas = document.getElementById('sigPad');
+    var ctx = canvas.getContext('2d');
+    var drawing = false, hasSig = false;
+    function sizeCanvas() {
+      var r = window.devicePixelRatio || 1;
+      canvas.width = canvas.offsetWidth * r;
+      canvas.height = canvas.offsetHeight * r;
+      ctx.setTransform(r, 0, 0, r, 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
+      ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+      hasSig = false;
+    }
+    sizeCanvas();
+    function pos(e) {
+      var b = canvas.getBoundingClientRect();
+      var p = e.touches ? e.touches[0] : e;
+      return { x: p.clientX - b.left, y: p.clientY - b.top };
+    }
+    function start(e) { e.preventDefault(); drawing = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+    function move(e) { if (!drawing) return; e.preventDefault(); var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; }
+    function end() { drawing = false; }
+    canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
+    function clearSig() { sizeCanvas(); }
+
+    // ---------- Photos (shrunk before upload) ----------
+    var photoData = [], photoBusy = 0;
+    function addPhotos(e) {
+      var files = Array.prototype.slice.call(e.target.files);
+      var prev = document.getElementById('preview');
+      files.forEach(function (f) {
+        photoBusy++;
+        shrink(f, 1280, 0.72).then(function (b64) {
+          photoBusy--;
+          var p = { mimeType: 'image/jpeg', base64: b64 };
+          photoData.push(p);
+          var img = document.createElement('img');
+          img.src = 'data:image/jpeg;base64,' + b64;
+          img.onclick = function () {
+            if (!confirm('Remove this photo?')) return;
+            var i = photoData.indexOf(p); if (i > -1) photoData.splice(i, 1);
+            img.remove(); photoHint();
+          };
+          prev.appendChild(img); photoHint();
+        }, function () {
+          photoBusy--;
+          alert('This photo could not be read and was not added: ' + f.name);
+        });
+      });
+      e.target.value = '';
+    }
+    function photoHint() { document.getElementById('photoHint').style.display = photoData.length ? 'block' : 'none'; }
+    document.getElementById('photos').addEventListener('change', addPhotos);
+    document.getElementById('cam').addEventListener('change', addPhotos);
+    function shrink(file, max, q) {
+      return new Promise(function (res, rej) {
+        var rd = new FileReader();
+        rd.onerror = rej;
+        rd.onload = function () {
+          var im = new Image();
+          im.onerror = rej;
+          im.onload = function () {
+            var s = Math.min(1, max / Math.max(im.width, im.height));
+            var c = document.createElement('canvas');
+            c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            res(c.toDataURL('image/jpeg', q).split(',')[1]);
+          };
+          im.src = rd.result;
+        };
+        rd.readAsDataURL(file);
+      });
+    }
+
+    // ---------- Submit ----------
+    function val(id) { return document.getElementById(id).value.trim(); }
+    function fmtDate(v) { if (!v) return ''; var p = v.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+    function say(msg, color) { var s = document.getElementById('status'); s.textContent = msg; s.style.color = color || '#1b2430'; }
+
+    // ---------- WhatsApp: open a chat with the PDF link, technician presses Send ----------
+    var waMsg = '', lastPdf = '';
+    var lastData = null, lastSr = '', lastEdited = false, picBlob = null, picGen = 0;
+
+    // ---------- Report as a picture (for WhatsApp, when a PDF link is not wanted) ----------
+    function resetPic() {
+      picBlob = null; picGen++;
+      var im = document.getElementById('repImg'); im.style.display = 'none'; im.removeAttribute('src');
+      document.getElementById('picHint').textContent = 'Makes a picture of the report. Pick WhatsApp, then the client.';
+    }
+    function makePic(d, srNo) {
+      var W = 1080, P = 48, c = document.createElement('canvas'), x = c.getContext('2d');
+      var co = document.getElementById('coInfo');
+      function lines(t, font, max) {
+        x.font = font; var out = [];
+        String(t || '').split('\n').forEach(function (para) {
+          var words = para.split(' '), cur = '';
+          words.forEach(function (w) {
+            var test = cur ? cur + ' ' + w : w;
+            if (x.measureText(test).width > max && cur) { out.push(cur); cur = w; } else cur = test;
+          });
+          out.push(cur);
+        });
+        return out;
+      }
+      // work out the height first, then draw
+      var rows = Work.rows(d.work || []);
+      var info = [['Client', d.clientName], ['Contact', d.contact], ['Address', d.address], ['Person in charge', d.personInCharge],
+        ['Date', d.date], ['Time in / out', [d.timeIn, d.timeOut].filter(Boolean).join(' / ')]].filter(function (r) { return r[1]; });
+      var body = [];
+      info.forEach(function (r) { lines(r[1], '28px Arial', W - 2 * P - 240).forEach(function (l, i) { body.push({ k: i ? '' : r[0], v: l }); }); });
+      var work = [];
+      rows.forEach(function (r) {
+        work.push({ t: r.label, f: 'bold 30px Arial' });
+        lines(r.text, '27px Arial', W - 2 * P - 30).forEach(function (l) { work.push({ t: l, f: '27px Arial', ind: 30 }); });
+      });
+      var rem = d.remarks ? lines(d.remarks, '27px Arial', W - 2 * P) : [];
+      var H = 230 + body.length * 40 + 70 + work.length * 38 + (rem.length ? 60 + rem.length * 36 : 0) + 260;
+      c.width = W; c.height = H;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#0b4f8a'; x.fillRect(0, 0, W, 170);
+      x.fillStyle = '#fff'; x.textAlign = 'center';
+      x.font = 'bold 36px Arial'; x.fillText(document.querySelector('header p').textContent.trim(), W / 2, 56);
+      x.font = '22px Arial';
+      if (co) { x.fillText(co.dataset.addr || '', W / 2, 92); x.fillText(co.dataset.phone || '', W / 2, 122); }
+      x.font = 'bold 26px Arial'; x.fillText('MAINTENANCE AND SERVICE REPORT', W / 2, 158);
+      x.textAlign = 'left'; x.fillStyle = '#1b2430';
+      var y = 220;
+      x.font = 'bold 32px Arial'; x.fillText('SR No. ' + srNo, P, y); y += 50;
+      body.forEach(function (r) { x.font = 'bold 26px Arial'; x.fillStyle = '#51606f'; x.fillText(r.k, P, y); x.font = '28px Arial'; x.fillStyle = '#1b2430'; x.fillText(r.v, P + 240, y); y += 40; });
+      y += 20; x.fillStyle = '#0b4f8a'; x.fillRect(P, y - 30, W - 2 * P, 3); x.font = 'bold 28px Arial'; x.fillText('WORK DONE', P, y + 14); y += 56; x.fillStyle = '#1b2430';
+      work.forEach(function (r) { x.font = r.f; x.fillText(r.t, P + (r.ind || 0), y); y += 38; });
+      if (rem.length) { y += 20; x.font = 'bold 28px Arial'; x.fillStyle = '#0b4f8a'; x.fillText('REMARKS', P, y); y += 40; x.fillStyle = '#1b2430'; x.font = '27px Arial'; rem.forEach(function (l) { x.fillText(l, P, y); y += 36; }); }
+      y += 30;
+      x.font = '26px Arial'; x.fillStyle = '#51606f';
+      x.fillText('Serviced by: ' + (d.servicedBy || ''), P, y + 150);
+      x.fillText('Client signature', W / 2 + 20, y + 150);
+      try { var sh = Math.min(130, 420 * canvas.height / canvas.width); x.drawImage(canvas, W / 2 + 20, y, sh * canvas.width / canvas.height, sh); } catch (e) {}
+      return new Promise(function (res) { c.toBlob(res, 'image/png'); });
+    }
+    function sharePic() {
+      if (!lastData) return;
+      var hint = document.getElementById('picHint');
+      var go;
+      try { go = picBlob ? Promise.resolve(picBlob) : makePic(lastData, lastSr).then(function (b) { picBlob = b; return b; }); }
+      catch (e) { hint.textContent = 'Could not make the picture on this phone. Use the PDF link above.'; return; }
+      go.then(function (blob) {
+        var im = document.getElementById('repImg');
+        if (!im.src) { im.src = URL.createObjectURL(blob); im.style.display = 'block'; }
+        var file = new File([blob], 'ServiceReport_' + lastSr + '.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], text: 'Service report ' + lastSr })
+            .then(function () { hint.textContent = 'Shared.'; })
+            .catch(function (e) {
+              if (e && e.name === 'AbortError') return;
+              hint.textContent = 'Press and hold the picture below, then Share or Download.';
+            });
+        } else {
+          hint.textContent = 'Press and hold the picture below, then Share or Download.';
+        }
+      });
+    }
+    function waNumber(v) {
+      var n = String(v || '').replace(/\D/g, '');
+      if (!n) return '';
+      if (n.indexOf('60') === 0) return n;            // already 60...
+      if (n.charAt(0) === '0') return '6' + n;         // 012... -> 6012...
+      if (n.charAt(0) === '1' && n.length >= 9 && n.length <= 10) return '60' + n; // 12... -> 6012...
+      return n;                                        // other country codes as typed
+    }
+    function setWa() {
+      var n = waNumber(val('waNo'));
+      document.getElementById('waBtn').href = 'https://wa.me/' + n + '?text=' + encodeURIComponent(waMsg);
+    }
+    function showWa(r, data) {
+      lastPdf = r.pdfUrl || '';
+      waMsg = 'Hi ' + (data.clientName || '') + ', here is your ' + (r.edited ? 'updated ' : '') + 'service report ' + r.srNo + ' from ' + document.querySelector('header p').textContent.trim() + ' (' + data.date + '):\n' +
+        lastPdf + '\n\nThank you for choosing us!';
+      document.getElementById('waNo').value = data.contact || '';
+      document.getElementById('pdfOpen').href = lastPdf;
+      document.getElementById('pdfLink').value = lastPdf;
+      var w = document.getElementById('waWarn');
+      if (r.shared === false) { w.textContent = 'The PDF could not be shared by link, so the client may not be able to open it. Tell the office.'; w.style.display = 'block'; }
+      setWa();
+    }
+    function copyLink() {
+      var el = document.getElementById('pdfLink');
+      el.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (!ok && navigator.clipboard) navigator.clipboard.writeText(lastPdf).catch(function () {});
+    }
+
+    // ---------- Edit after submit: same SR No., same PDF link ----------
+    var editSr = '', editKey = '';
+    // one id per form, so pressing Submit again after a lost connection updates the same report
+    var reqId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    function btnLabel() { return editSr ? 'Save changes' : 'Submit Report'; }
+    function editReport() {
+      document.getElementById('doneWrap').style.display = 'none';
+      document.getElementById('formWrap').style.display = 'block';
+      document.getElementById('srNo').value = editSr;
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = false; btn.textContent = btnLabel();
+      say('Editing ' + editSr + '. Change what you need, then press Save changes.', '#0b4f8a');
+      window.scrollTo(0, 0);
+    }
+
+    function submitForm() {
+      if (!val('clientName')) return say('Please fill in Client Name.', '#c0392b');
+      if (!val('date')) return say('Please fill in the Date.', '#c0392b');
+      var missing = Work.check(); if (missing) return say(missing, '#c0392b');
+      if (!val('servicedBy')) return say('Please fill in Serviced By.', '#c0392b');
+      if (!hasSig) return say('Please get the client to sign.', '#c0392b');
+      if (val('email') && !document.getElementById('email').checkValidity()) return say('Please check the client email.', '#c0392b');
+      if (photoBusy) return say('Photos are still loading. Wait a moment, then press again.', '#c0392b');
+      if (val('timeIn') && val('timeOut') && val('timeOut') < val('timeIn') &&
+        !confirm('Time Out (' + val('timeOut') + ') is before Time In (' + val('timeIn') + '). Is this correct?')) return say('Please check Time In and Time Out.', '#c0392b');
+
+      var data = {
+        srNo: val('srNo'), date: fmtDate(val('date')), timeIn: val('timeIn'), timeOut: val('timeOut'),
+        clientName: val('clientName'), contact: val('contact'), email: val('email'),
+        address: val('address'), personInCharge: val('personInCharge'),
+        work: Work.get(), remarks: val('remarks'), servicedBy: val('servicedBy'),
+        photos: photoData,
+        signatureBase64: canvas.toDataURL('image/png').split(',')[1],
+        editSr: editSr, editKey: editKey, reqId: reqId
+      };
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = editSr ? 'Saving...' : 'Submitting...';
+      say('Uploading, please wait...');
+
+      google.script.run
+        .withSuccessHandler(function (r) {
+          if (r.editKey) { editSr = r.srNo; editKey = r.editKey; }
+          document.getElementById('formWrap').style.display = 'none';
+          try { google.script.history.replace(null, null, ''); } catch (e) {}   // so New Report starts empty
+          document.getElementById('doneWrap').style.display = 'block';
+          document.getElementById('doneTitle').textContent = r.edited ? 'Report updated ✔' : 'Report submitted ✔';
+          document.getElementById('doneText').textContent =
+            'SR No. ' + r.srNo + (r.edited ? ' updated' : ' saved') + (r.mailed ? ' and emailed to ' + data.email : '') + '.' + (r.mailError ? ' The email to ' + data.email + ' could not be sent, so send it by WhatsApp below.' : '') + (r.edited ? (r.sameLink ? ' The PDF link stays the same.' : ' The PDF has a new link, so send it to the client again.') : '');
+          document.getElementById('editBtn').style.display = editKey ? 'block' : 'none';
+          showWa(r, data);
+          lastData = data; lastSr = r.srNo; lastEdited = r.edited; resetPic();
+          try { var g = picGen; makePic(data, r.srNo).then(function (b) { if (g === picGen) picBlob = b; }); } catch (e) { console.warn(e); }
+          window.scrollTo(0, 0);
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false; btn.textContent = btnLabel();
+          say('Error: ' + (err && err.message ? err.message : err), '#c0392b');
+        })
+        .submitReport(data);
+    }
+  </script>
+</body>
+</html>
