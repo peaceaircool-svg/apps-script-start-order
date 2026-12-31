@@ -2,12 +2,16 @@
  * PEACE AIR-CONDITIONING - Service Report Web App (no login needed)
  * --------------------------------------------------------------
  * doGet()        -> shows the form (Index.html)
- * submitReport() -> saves photos + signature to Drive, builds a PDF,
+ * submitReport() -> builds one PDF with the photos and signature inside,
+ *                   files it in Drive under that week's folder,
  *                   shares only that PDF by link (for WhatsApp),
  *                   adds a row to the "Service Reports" sheet and
  *                   emails the PDF to the client (if email given).
  *                   With editSr + editKey it updates that report instead:
  *                   same SR No., same PDF link, same sheet row.
+ *
+ * organizeOldReports() -> run once from the editor: moves reports saved the
+ *                   old way (one folder each) into the week folders.
  *
  * Deploy: Deploy > New deployment > Web app
  *         Execute as: Me   |   Who has access: Anyone
@@ -85,6 +89,31 @@ function workCounts_(list) {
   Object.keys(c).forEach(function (k) { if (!c[k]) c[k] = ""; });
   return c;
 }
+// ---------- Rates: the "Rates" tab of the sheet, so prices change without touching the script ----------
+// Columns: Group | Item | Per | Price (RM). A line without a price is not shown on the form.
+const RATES_TAB = "Rates";
+function getRates() {
+  const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(RATES_TAB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().map(function (r) {
+    return { group: str(r[0]).trim() || "Others", item: str(r[1]).trim(), per: str(r[2]).trim(), price: money_(r[3]) };
+  }).filter(function (r) { return r.item && r.price > 0; }).slice(0, 200);
+}
+function money_(v) {
+  const n = typeof v === "number" ? v : /^\s*(RM)?\s*[\d,]+(\.\d+)?\s*$/i.test(str(v)) ? +str(v).replace(/[^\d.]/g, "") : 0;
+  return n > 0 && n < 1e6 ? Math.round(n * 100) / 100 : 0;
+}
+const rm = function (n) { return "RM " + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+const PAYMENT = ["Paid now", "Pay later", "Did not agree"];
+// What the technician ticked, at the price the customer saw when signing
+function charges_(d) {
+  const lines = (Array.isArray(d.charges) ? d.charges : []).slice(0, 200).map(function (c) {
+    const qty = Math.min(999, Math.max(0, Math.round(+(c && c.qty)) || 0)), price = money_(c && c.price);
+    return { item: str(c && c.item).slice(0, 120), per: str(c && c.per).slice(0, 20), price: price, qty: qty, amount: Math.round(price * 100) * qty / 100 };
+  }).filter(function (c) { return c.item && c.amount > 0; });
+  const total = lines.reduce(function (t, c) { return t + Math.round(c.amount * 100); }, 0) / 100;
+  return { lines: lines, total: total, payment: lines.length && PAYMENT.indexOf(d.payment) > -1 ? d.payment : "" };
+}
 // ----------------------------
 
 function doGet() {
@@ -115,38 +144,11 @@ function submitReport_(d) {
   const ed = d.editSr ? getEdit_(d.editSr, d.editKey) : null;   // editing a report sent earlier
   if (d.editSr && !ed) throw new Error("This report can no longer be edited from here. Please tell the office.");
   const srNo = ed ? String(d.editSr) : nextSrNo_(tz);
-  const safeClient = (d.clientName || "Client").replace(/[\\\/:*?"<>|]/g, "").slice(0, 40);
-  const pdfName = "ServiceReport_" + srNo + "_" + safeClient + ".pdf";
+  const pdfName = pdfName_(srNo, d.clientName, d.servicedBy);
 
-  // 1. Drive folder for this report (an edit keeps the same folder, renamed if the client changed)
-  let folder;
-  if (ed) {
-    folder = DriveApp.getFolderById(ed.folderId);
-    folder.setName(srNo + " - " + safeClient);
-    const old = folder.getFiles();
-    while (old.hasNext()) {
-      const f = old.next(), n = f.getName();
-      if (n === "signature.png" || /^photo_\d+\.jpg$/.test(n)) f.setTrashed(true);
-    }
-  } else {
-    const root = getOrCreateFolder_(DriveApp.getRootFolder(), DRIVE_FOLDER_NAME);
-    folder = root.createFolder(srNo + " - " + safeClient);
-  }
-
-  // 2. Save signature + photos
-  let sigUrl = "";
-  if (d.signatureBase64) {
-    const sigBlob = Utilities.newBlob(Utilities.base64Decode(d.signatureBase64), "image/png", "signature.png");
-    sigUrl = folder.createFile(sigBlob).getUrl();
-  }
-  (d.photos || []).forEach(function (p, i) {
-    const blob = Utilities.newBlob(Utilities.base64Decode(p.base64), p.mimeType || "image/jpeg", "photo_" + (i + 1) + ".jpg");
-    folder.createFile(blob);
-  });
-
-  // 3. PDF
-  const html = buildReportHtml_(d, srNo);
-  const pdf = Utilities.newBlob(html, "text/html", "report.html")
+  // 1. One PDF with the photos and signature inside, filed under the week of the job
+  const folder = weekFolder_(reportsRoot_(), d.date, tz);
+  const pdf = Utilities.newBlob(buildReportHtml_(d, srNo), "text/html", "report.html")
     .getAs("application/pdf")
     .setName(pdfName);
   let pdfFile = null;
@@ -155,21 +157,24 @@ function submitReport_(d) {
     try {
       Drive.Files.update({ name: pdfName }, ed.pdfId, pdf);
       pdfFile = DriveApp.getFileById(ed.pdfId);
-    } catch (e) {
-      console.warn("Could not update PDF in place: " + e);
-      try { DriveApp.getFileById(ed.pdfId).setTrashed(true); } catch (e2) {}
-    }
+    } catch (e) { console.warn("Could not update PDF in place: " + e); }
+    if (pdfFile) try { fileInto_(pdfFile, folder); } catch (e) { console.warn("Could not move the PDF: " + e); }
   }
-  if (!pdfFile) pdfFile = folder.createFile(pdf);
+  if (!pdfFile) {
+    pdfFile = folder.createFile(pdf);
+    if (ed) try { DriveApp.getFileById(ed.pdfId).setTrashed(true); } catch (e) {}
+  }
 
-  // 3b. Let the client open the PDF from a WhatsApp link (only this PDF, not the folder with photos)
+  if (ed && ed.folderId) try { dropOldFolder_(DriveApp.getFolderById(ed.folderId), pdfFile, folder); } catch (e) { console.warn("Old folder not removed: " + e); }
+
+  // 2. Let the client open the PDF from a WhatsApp link (only this PDF, not the folder)
   let shared = false;
   try {
     pdfFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     shared = true;
   } catch (e) { console.warn("Could not share PDF: " + e); }
 
-  // 4. Log to sheet
+  // 3. Log to sheet
   const work = workRows_(d.work);
 
   const rec = {
@@ -184,12 +189,16 @@ function submitReport_(d) {
     "Qty": work.map(function (w) { return w.qty; }).filter(String).join(", "),
     "Serviced By": d.servicedBy || "",
     "Remarks": d.remarks || "",
-    "Photo Link": folder.getUrl(),
+    "Photo Link": (d.photos || []).length ? pdfFile.getUrl() : "",   // the photos are inside the PDF
     "Client Email": d.email || "",
     "Time In": d.timeIn || "",
     "Time Out": d.timeOut || "",
     "PDF Link": pdfFile.getUrl()
   };
+  const ch = charges_(d);
+  rec["Charges"] = asText_(ch.lines.map(function (c) { return c.item + " x " + c.qty + " = " + rm(c.amount); }).join("\n"));
+  rec["Total (RM)"] = ch.total || "";
+  rec["Payment"] = ch.payment;
   const counts = workCounts_(d.work);
   Object.keys(counts).forEach(function (k) { rec[k] = counts[k]; });
   // Typed text stays text: keeps the 0 in phone numbers, and "3/4" does not turn into a date
@@ -200,12 +209,12 @@ function submitReport_(d) {
   if (ed) { rec["Edited At"] = now; logRow_(rec, srNo); }
   else { rec["Submitted At"] = now; logRow_(rec); }
 
-  // 5. Remember how to edit this report (7 days). Done before the email, so a retry finds it
+  // 4. Remember how to edit this report (7 days). Done before the email, so a retry finds it
   const editKey = ed ? ed.key : Utilities.getUuid();
-  const mem = { key: editKey, folderId: folder.getId(), pdfId: pdfFile.getId(), email: ed ? ed.email : "", req: ed ? ed.req : (d.reqId || ""), t: ed ? ed.t : Date.now() };
+  const mem = { key: editKey, pdfId: pdfFile.getId(), email: ed ? ed.email : "", req: ed ? ed.req : (d.reqId || ""), t: ed ? ed.t : Date.now() };
   saveEdit_(srNo, mem);
 
-  // 6. Email client (after an edit, only if the email address is new or changed).
+  // 5. Email client (after an edit, only if the email address is new or changed).
   //    The report is already saved, so a failed email must not look like a failed report
   let mailed = false, mailError = false;
   if (d.email && (!ed || d.email !== ed.email)) try {
@@ -300,6 +309,8 @@ function logRow_(rec, srNo) {
   // add any missing columns at the end, never move existing ones
   const missing = keys.filter(function (k) { return headers.indexOf(k) === -1; });
   if (missing.length) {
+    const room = sh.getMaxColumns() - headers.length;            // the sheet can be exactly as wide as its headings
+    if (room < missing.length) sh.insertColumnsAfter(sh.getMaxColumns(), missing.length - room);
     sh.getRange(1, headers.length + 1, 1, missing.length).setValues([missing]).setFontWeight("bold");
     headers = headers.concat(missing);
   }
@@ -336,8 +347,18 @@ function buildReportHtml_(d, srNo) {
 
   const photos = (d.photos || []).map(function (p) {
     return "<img src='data:" + (p.mimeType || "image/jpeg") + ";base64," + p.base64 +
-      "' style='width:220px;margin:4px;border:1px solid #ccc'>";
+      "' style='width:310px;margin:4px;border:1px solid #ccc'>";
   }).join("");
+
+  const ch = charges_(d);
+  const charges = !ch.lines.length ? "" :
+    "<table border='1' style='width:100%;border-collapse:collapse;margin-top:10px' cellpadding='5'>" +
+    "<tr style='background:#e8eef5'><th style='text-align:left'>Charges</th><th>Price</th><th>Qty</th><th>Amount</th></tr>" +
+    ch.lines.map(function (c) {
+      return "<tr><td>" + esc(c.item) + "</td><td style='text-align:right'>" + rm(c.price) + (c.per ? " / " + esc(c.per) : "") +
+        "</td><td style='text-align:center'>" + c.qty + "</td><td style='text-align:right'>" + rm(c.amount) + "</td></tr>";
+    }).join("") +
+    "<tr><td colspan='3'><b>Total</b>" + (ch.payment ? " (customer: " + esc(ch.payment.toLowerCase()) + ")" : "") + "</td><td style='text-align:right'><b>" + rm(ch.total) + "</b></td></tr></table>";
 
   const sig = d.signatureBase64
     ? "<img src='data:image/png;base64," + d.signatureBase64 + "' style='height:80px'>" : "";
@@ -349,23 +370,112 @@ function buildReportHtml_(d, srNo) {
     "<table style='width:100%;margin-top:10px;border-collapse:collapse' cellpadding='4'>" +
     "<tr><td><b>Client:</b> " + esc(d.clientName) + "</td><td><b>SR No.:</b> " + esc(srNo) + "</td></tr>" +
     "<tr><td><b>Address:</b> " + esc(d.address) + "</td><td><b>Date:</b> " + esc(d.date) + "</td></tr>" +
-    "<tr><td><b>Contact:</b> " + esc(d.contact) + "</td><td><b>Time In / Out:</b> " + esc(d.timeIn) + " / " + esc(d.timeOut) + "</td></tr>" +
+    "<tr><td><b>Contact:</b> " + esc(d.contact) + "</td><td><b>Time In / Out:</b> " + esc([d.timeIn, d.timeOut].filter(Boolean).join(" - ")) + "</td></tr>" +
     "<tr><td><b>Person In Charge:</b> " + esc(d.personInCharge) + "</td><td><b>Email:</b> " + esc(d.email) + "</td></tr>" +
     "</table>" +
     "<table border='1' style='width:100%;border-collapse:collapse;margin-top:10px' cellpadding='5'>" +
     "<tr style='background:#e8eef5'><th>No.</th><th>Description</th><th>Done</th><th>Capacity</th><th>Qty</th></tr>" +
     rows + "</table>" +
-    "<p><b>Remarks:</b> " + esc(d.remarks) + "</p>" +
-    (photos ? "<p><b>Photos:</b></p><div>" + photos + "</div>" : "") +
+    "<table style='width:100%;margin-top:10px' cellpadding='4'><tr><td><b>Remarks:</b> " + esc(d.remarks).replace(/\n/g, "<br>") + "</td></tr></table>" + charges +
     "<table style='width:100%;margin-top:20px'><tr>" +
     "<td style='width:50%;vertical-align:bottom'>" + esc(d.servicedBy) + "<br>____________________<br>Serviced By</td>" +
     "<td style='width:50%;vertical-align:bottom'>" + sig + "<br>____________________<br>Client Signature &amp; Chop</td>" +
-    "</tr></table></body></html>";
+    "</tr></table>" +
+    // after the signature, so the signed part stays together on the first page
+    (photos ? "<table style='width:100%;margin-top:20px' cellpadding='4'><tr><td><b>Photos:</b></td></tr></table><div>" + photos + "</div>" : "") +
+    "</body></html>";
 }
 
+// ---------- Filing: Service Reports > week > "SR2612-004 - Client - Technician.pdf" ----------
 function getOrCreateFolder_(parent, name) {
   const it = parent.getFoldersByName(name);
   return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+function reportsRoot_() { return getOrCreateFolder_(DriveApp.getRootFolder(), DRIVE_FOLDER_NAME); }
+
+function pdfName_(srNo, client, technician) {
+  const clean = function (s) { return String(s == null ? "" : s).replace(/[\\\/:*?"<>|\s]+/g, " ").trim().slice(0, 40).trim(); };
+  return [srNo, clean(client) || "Client", clean(technician)].filter(Boolean).join(" - ") + ".pdf";
+}
+
+// Monday to Sunday, from the date on the report (dd/MM/yyyy). The date in front keeps the weeks in order:
+// "2026-12-28 (28 Dec - 3 Jan)"
+function weekFolder_(root, date, tz) {
+  let m = /^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(String(date || "").trim());
+  if (!m) m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(Utilities.formatDate(new Date(), tz, "dd/MM/yyyy"));
+  const day = new Date(Date.UTC(+m[3], m[2] - 1, +m[1]));
+  const mon = new Date(day.getTime() - (day.getUTCDay() + 6) % 7 * 864e5), sun = new Date(mon.getTime() + 6 * 864e5);
+  const short = function (x) { return x.getUTCDate() + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[x.getUTCMonth()]; };
+  return getOrCreateFolder_(root, mon.toISOString().slice(0, 10) + " (" + short(mon) + " - " + short(sun) + ")");
+}
+
+function isIn_(file, folder) {
+  const it = file.getParents();
+  while (it.hasNext()) if (it.next().getId() === folder.getId()) return true;
+  return false;
+}
+function fileInto_(file, folder) { if (!isIn_(file, folder)) file.moveTo(folder); }
+
+// A report saved the old way, edited now: its PDF has moved, so its own folder with the loose pictures goes
+function dropOldFolder_(old, pdf, week) {
+  if (!/^(SR\d{4}-\d{3,}|\d{5}) - /.test(old.getName()) || !isIn_(pdf, week)) return;
+  const it = old.getFiles(), loose = [];
+  while (it.hasNext()) {
+    const f = it.next();
+    if (/^(signature\.png|photo_\d+\.jpg)$/.test(f.getName())) loose.push(f);
+    else if (f.getId() !== pdf.getId()) return;                  // something else is in there: leave it
+  }
+  loose.forEach(function (f) { f.setTrashed(true); });
+  old.setTrashed(true);
+}
+
+/**
+ * Run once from the editor. Reports saved the old way have a folder each, with the PDF, signature.png and photos.
+ * This moves each PDF into its week folder with the new name (its link stays the same), then puts the loose
+ * signature and photos in the bin, because the PDF already has them. The bin keeps them for 30 days.
+ * A folder with anything unexpected in it is left as it is. Running it again does no harm.
+ */
+function organizeOldReports() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const tz = Session.getScriptTimeZone() || "Asia/Kuching", root = reportsRoot_();
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sh = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
+    const rows = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues();
+    const col = function (h) { return rows[0].indexOf(h); };
+    const list = function (it) { const a = []; while (it.hasNext()) a.push(it.next()); return a; };
+    let moved = 0, left = 0;
+
+    list(root.getFolders()).forEach(function (old) {
+      const m = /^(SR\d{4}-\d{3,}|\d{5}) - /.exec(old.getName());
+      if (!m) return;                                            // week folders, scan folder and so on
+      const skip = function (why) { left++; console.warn("Left as it is: " + old.getName() + " (" + why + ")"); };
+      try {
+        const files = list(old.getFiles()), r = rows.map(function (x) { return String(x[col("SR No.")]).trim(); }).lastIndexOf(m[1]);
+        const pdfs = files.filter(function (f) { return f.getName().indexOf("ServiceReport_" + m[1]) === 0 && /\.pdf$/i.test(f.getName()); });
+        const loose = files.filter(function (f) { return /^(signature\.png|photo_\d+\.jpg)$/.test(f.getName()); });
+        if (r < 1) return skip("not in the sheet");
+        if (pdfs.length !== 1) return skip(pdfs.length + " PDFs");
+        if (pdfs.length + loose.length !== files.length || old.getFolders().hasNext()) return skip("has other files");
+        const pdf = pdfs[0], week = weekFolder_(root, rows[r][col("Date")], tz);
+        fileInto_(pdf, week);
+        if (!isIn_(pdf, week)) return skip("the PDF did not move");
+        pdf.setName(pdfName_(m[1], rows[r][col("Client")], rows[r][col("Serviced By")]));
+        // the folder link in the sheet would stop working, so point it at the PDF that has the photos
+        if (col("Photo Link") > -1) sh.getRange(r + 1, col("Photo Link") + 1).setValue(loose.length > 1 || (loose[0] && loose[0].getName() !== "signature.png") ? pdf.getUrl() : "");
+        loose.forEach(function (f) { f.setTrashed(true); });
+        old.setTrashed(true);
+        moved++;
+        console.log(week.getName() + " / " + pdf.getName());
+      } catch (e) { skip(e); }
+    });
+    // PDFs from the first version of the form, named with a long number
+    list(root.getFiles()).forEach(function (f) {
+      if (/^ServiceReport_\d{13}\.pdf$/.test(f.getName())) { f.moveTo(getOrCreateFolder_(root, "Old files")); console.log("Old files / " + f.getName()); }
+    });
+    console.log("Done. " + moved + " reports moved, " + left + " left as they are.");
+  } finally { lock.releaseLock(); }
 }
 
 // Paper service reports, DOs and LG delivery orders scanned on a phone go into the scan folder.

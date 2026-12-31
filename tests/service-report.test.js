@@ -5,11 +5,11 @@ const HEAD=['SR No.','Date','Client','Contact','Address','Person In Charge','Ser
 function cell(v){ if(typeof v!=='string')return v; if(v[0]==="'")return v.slice(1); if(/^\+?\d+$/.test(v))return Number(v); if(/^\d{1,2}\/\d{1,2}$/.test(v))return 'DATE('+v+')'; if(v[0]==='=')return 'FORMULA('+v+')'; return v; }
 function server(file,opt){
   const rows=[HEAD.slice()],props={},mails=[]; let id=0; const files={};
-  const mkFile=n=>{const f={id:'f'+(++id),n,getId:()=>f.id,getUrl:()=>'u/'+f.id,getName:()=>f.n,setTrashed(){},setSharing(){},setName(x){f.n=x},createFile:b=>mkFile(b.n),createFolder:mkFile,getFiles:()=>({hasNext:()=>false}),getFoldersByName:()=>({hasNext:()=>false})};files[f.id]=f;return f};
+  const mkFile=n=>{const f={id:'f'+(++id),n,getId:()=>f.id,getUrl:()=>'u/'+f.id,getName:()=>f.n,setTrashed(){},setSharing(){},setName(x){f.n=x},createFile:b=>mkFile(b.n),createFolder:mkFile,getFiles:()=>({hasNext:()=>false}),getParents:()=>({hasNext:()=>false}),moveTo(){},getFoldersByName:()=>({hasNext:()=>false})};files[f.id]=f;return f};
   const blob=n=>({n,getAs(){return this},setName(x){this.n=x;return this}});
-  const sh={getLastRow:()=>rows.length,getLastColumn:()=>rows[0].length,appendRow:r=>rows.push(r.map(cell)),
-    getRange:(r,c,h=1,w=1)=>({getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>(rows[r-1+i]||[])[c-1+j]??'')),getDisplayValues(){return this.getValues().map(x=>x.map(String))},
-      setValues(v){v.forEach((x,i)=>x.forEach((y,j)=>rows[r-1+i][c-1+j]=cell(y)));return this},setValue(v){rows[r-1][c-1]=cell(v)},setFontWeight(){return this}})};
+  let wide=rows[0].length;const sh={getMaxColumns:()=>wide,insertColumnsAfter:(c,n)=>{wide+=n},getLastRow:()=>rows.length,getLastColumn:()=>rows[0].length,appendRow:r=>rows.push(r.map(cell)),
+    getRange:(r,c,h=1,w=1)=>{if(c+w-1>wide)throw new Error('outside the dimensions of the sheet');return{getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>(rows[r-1+i]||[])[c-1+j]??'')),getDisplayValues(){return this.getValues().map(x=>x.map(String))},
+      setValues(v){v.forEach((x,i)=>x.forEach((y,j)=>rows[r-1+i][c-1+j]=cell(y)));return this},setValue(v){rows[r-1][c-1]=cell(v)},setFontWeight(){return this}}}};
   const P={getProperties:()=>({...props}),getProperty:k=>props[k]??null,setProperty:(k,v)=>props[k]=v,deleteProperty:k=>delete props[k]};
   const g={console:{warn(){},log(){}},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},Session:{getScriptTimeZone:()=>'Asia/Kuching'},
     Utilities:{formatDate:(d,t,f)=>f==='yyMM'?'2612':'30/12/2026 07:31',newBlob:(a,b,n)=>blob(n),base64Decode:x=>x,getUuid:()=>'k'+(++id)},

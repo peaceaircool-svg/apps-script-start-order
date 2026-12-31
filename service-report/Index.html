@@ -83,6 +83,20 @@
     .btn-wa { background: #1fa855; color: #fff; }
     .hint { font-size: 12.5px; color: #5b6b7c; margin: 6px 0 0; }
     .warn { font-size: 13px; color: #b5301f; font-weight: 600; }
+    #rates details { border-top: 1px solid #d5dee7; }
+    #rates summary { padding: 12px 0; font-weight: 700; cursor: pointer; }
+    #rates .rt { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; margin: 0; font-weight: 400; font-size: 15px; }
+    #rates .rt input[type=checkbox] { width: 24px; height: 24px; flex: none; margin: 0; }
+    #rates .rt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #rates .rt small { display: block; color: #5b6b7c; font-size: 13px; }
+    #rates .rq { display: flex; align-items: center; gap: 8px; padding: 0 0 10px 34px; }
+    #rates .rq button { width: 46px; height: 46px; border: 1px solid #c3cfda; border-radius: 8px; background: #fff; font-size: 22px; }
+    #rates .rq input { width: 76px; height: 46px; text-align: center; margin: 0; }
+    #rates .rq b { margin-left: auto; white-space: nowrap; }
+    #payment { display: flex; gap: 6px; }
+    #payment button { flex: 1; min-height: 46px; padding: 4px; border: 1px solid #c3cfda; border-radius: 8px; background: #fff; font-size: 14px; font-weight: 600; }
+    #payment button[aria-pressed=true] { background: #0b4f8a; border-color: #0b4f8a; color: #fff; }
+    #rateTotal { display: flex; justify-content: space-between; margin: 6px 0 0; padding-top: 12px; border-top: 2px solid #0b4f8a; font-size: 20px; }
     .done h2 { color: #1e8449; font-size: 20px; }
     #formWrap.scanning > :not(#scanCard) { display: none !important; }
     #scanMsg { margin: 0; font-size: 15px; font-weight: 600; }
@@ -112,6 +126,15 @@
       <p id="scanMsg" role="status"></p>
       <button type="button" class="btn btn-primary" id="scanRetry" style="display:none">Try again</button>
       <button type="button" class="btn btn-light" id="scanForm" style="display:none">Fill in a service report form</button>
+    </div>
+
+    <div class="card" id="draftCard" style="display:none">
+      <h2>Unfinished report</h2>
+      <p id="draftText" style="margin:0 0 8px"></p>
+      <div class="row">
+        <div><button type="button" class="btn btn-primary" id="draftGo">Continue</button></div>
+        <div><button type="button" class="btn btn-light" id="draftDrop">Start new</button></div>
+      </div>
     </div>
 
     <div class="card">
@@ -151,6 +174,17 @@
       </div>
       <div class="preview" id="preview"></div>
       <p class="hint" id="photoHint" style="display:none">Tap a photo to remove it.</p>
+    </div>
+
+    <div class="card" id="rateCard" style="display:none">
+      <h2>Charges</h2>
+      <p class="hint" style="margin:0 0 4px">Tick what applies to this job and show the customer the total before they sign.</p>
+      <div id="rates"></div>
+      <div id="rateEnd" style="display:none">
+        <p id="rateTotal"><span>Total</span><b></b></p>
+        <label>What did the customer say? <span class="req">*</span></label>
+        <div class="seg" id="payment" role="group" aria-label="What did the customer say?"><button type="button" data-v="Paid now" aria-pressed="false">Paid now</button><button type="button" data-v="Pay later" aria-pressed="false">Pay later</button><button type="button" data-v="Did not agree" aria-pressed="false">Did not agree</button></div>
+      </div>
     </div>
 
     <div class="card">
@@ -252,6 +286,9 @@ box.addEventListener('click',e=>{
  else put(w,k,at(w,k)===b.dataset.v&&!/(charge|unit)$/.test(k)?'':b.dataset.v);
  delete S.errs[i];paintItem(i,b);if(/type$/.test(k||'')&&at(w,k)==='Others'){const x=$('#t-'+k.replace(/\./g,'-')+'Other-'+i);if(x)x.focus()}});
 return{
+ // for the unfinished report kept on the phone
+ save:()=>({on:S.on,co:S.co,w:S.w}),
+ load(d){Object.assign(S.on,d.on);Object.assign(S.co,d.co);Object.assign(S.w,d.w);[1,2,3,4,5,6].forEach(i=>paintItem(i))},
  get:()=>[1,2,3,4,5,6].filter(i=>S.on[i]).map(i=>normWork({i,...S.w[i]})),
  rows:list=>list.map(normWork).filter(Boolean).map(w=>({label:ITEMS[w.i],text:say(w)})),
  // the first thing still missing, or ''. The message also shows inside its item
@@ -270,6 +307,19 @@ return{
       document.getElementById('date').value = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
     })();
 
+    // Kept on this phone only. Some browsers block it, then the form simply works without
+    var store = {
+      get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+      set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+      del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+    };
+    // Same technician as last time on this phone, so the name is spelled the same on every report
+    (function () {
+      var el = document.getElementById('servicedBy'), last = store.get('sr_by');
+      if (typeof last === 'string' && last) { el.value = last; el.dataset.remembered = '1'; }
+      el.addEventListener('input', function () { delete el.dataset.remembered; });
+    })();
+
     // ---------- Opened from the crew job sheet: fill in that job's details ----------
     // The link ends in #job=... Without it the form behaves as before. Only empty boxes are filled.
     (function () {
@@ -283,7 +333,7 @@ return{
         } catch (e) { return; }
         ['clientName', 'contact', 'address', 'remarks', 'servicedBy'].forEach(function (id) {
           var el = document.getElementById(id);
-          if (el && !el.value && typeof d[id] === 'string') el.value = d[id].slice(0, 300);
+          if (el && (!el.value || el.dataset.remembered) && typeof d[id] === 'string') el.value = d[id].slice(0, 300);
         });
         if (/^\d{4}-\d\d-\d\d$/.test(d.date || '')) document.getElementById('date').value = d.date;
       });
@@ -413,6 +463,71 @@ return{
       });
     }
 
+    // ---------- Charges: rates come from the "Rates" tab. Without any prices there, this part stays hidden ----------
+    var Rates = (function () {
+      var list = [], on = {}, pay = '', box = document.getElementById('rates');
+      var key = function (r) { return r.group + ': ' + r.item; };
+      var rm = function (n) { return 'RM ' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+      var amount = function (r) { return Math.round(r.price * 100) * on[key(r)] / 100; };
+      function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; }
+      function picked() { return list.filter(function (r) { return on[key(r)] > 0; }); }
+      function total() { return picked().reduce(function (t, r) { return t + Math.round(amount(r) * 100); }, 0) / 100; }
+      function sums() {
+        var some = picked().length > 0;
+        if (!some) pay = '';
+        document.getElementById('rateEnd').style.display = some ? 'block' : 'none';
+        document.querySelector('#rateTotal b').textContent = rm(total());
+        document.querySelectorAll('#payment button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === pay); });
+      }
+      function qtyRow(r) {
+        var q = el('div', 'rq'), less = el('button', '', '−'), n = el('input'), more = el('button', '', '+'), amt = el('b', '', rm(amount(r)));
+        less.type = more.type = 'button'; n.type = 'number'; n.min = 1; n.max = 999; n.inputMode = 'numeric'; n.value = on[key(r)];
+        less.setAttribute('aria-label', 'One less, ' + r.item); more.setAttribute('aria-label', 'One more, ' + r.item); n.setAttribute('aria-label', 'How many, ' + r.item);
+        function set(v, keep) { on[key(r)] = Math.max(1, Math.min(999, Math.round(+v) || 1)); if (!keep) n.value = on[key(r)]; amt.textContent = rm(amount(r)); sums(); }
+        less.onclick = function () { set(on[key(r)] - 1); }; more.onclick = function () { set(on[key(r)] + 1); };
+        n.oninput = function () { set(n.value, true); }; n.onchange = function () { set(n.value); };
+        [less, n, more, amt].forEach(function (x) { q.appendChild(x); });
+        return q;
+      }
+      function draw() {
+        box.textContent = '';
+        var groups = [];
+        list.forEach(function (r) { if (groups.indexOf(r.group) < 0) groups.push(r.group); });
+        groups.forEach(function (g) {
+          var mine = list.filter(function (r) { return r.group === g; }), d = el('details');
+          d.open = list.length <= 12 || mine.some(function (r) { return on[key(r)]; });
+          d.appendChild(el('summary', '', g));
+          mine.forEach(function (r) {
+            var w = el('div'), l = el('label', 'rt'), c = el('input'), t = el('span', '', r.item);
+            c.type = 'checkbox'; c.checked = !!on[key(r)];
+            t.appendChild(el('small', '', rm(r.price) + (r.per ? ' / ' + r.per : '')));
+            l.appendChild(c); l.appendChild(t); w.appendChild(l);
+            if (c.checked) w.appendChild(qtyRow(r));
+            c.onchange = function () {
+              if (c.checked) { on[key(r)] = 1; w.appendChild(qtyRow(r)); } else { delete on[key(r)]; w.removeChild(w.lastChild); }
+              sums();
+            };
+            d.appendChild(w);
+          });
+          box.appendChild(d);
+        });
+        document.getElementById('rateCard').style.display = list.length ? 'block' : 'none';
+        sums();
+      }
+      document.getElementById('payment').onclick = function (e) { var b = e.target.closest('button'); if (b) { pay = b.dataset.v; sums(); } };
+      try {
+        var run = google.script.run.withSuccessHandler(function (r) { list = r || []; draw(); }).withFailureHandler(function (e) { console.warn(e); });
+        if (run.getRates) run.getRates();
+      } catch (e) {}
+      return {
+        get: function () { return picked().map(function (r) { return { item: key(r), per: r.per, price: r.price, qty: on[key(r)] }; }); },
+        payment: function () { return pay; }, total: total, rm: rm,
+        check: function () { return picked().length && !pay ? 'Choose what the customer said about the charges.' : ''; },
+        save: function () { return { on: on, pay: pay }; },
+        load: function (d) { on = (d && d.on) || {}; pay = (d && d.pay) || ''; if (list.length) draw(); }
+      };
+    })();
+
     // ---------- Submit ----------
     function val(id) { return document.getElementById(id).value.trim(); }
     function fmtDate(v) { if (!v) return ''; var p = v.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
@@ -454,6 +569,11 @@ return{
         work.push({ t: r.label, f: 'bold 30px Arial' });
         lines(r.text, '27px Arial', W - 2 * P - 30).forEach(function (l) { work.push({ t: l, f: '27px Arial', ind: 30 }); });
       });
+      if ((d.charges || []).length) {
+        work.push({ t: 'Charges', f: 'bold 30px Arial' });
+        d.charges.forEach(function (c) { lines(c.item + ' × ' + c.qty + ': ' + Rates.rm(c.price * c.qty), '27px Arial', W - 2 * P - 30).forEach(function (l) { work.push({ t: l, f: '27px Arial', ind: 30 }); }); });
+        work.push({ t: 'Total ' + Rates.rm(Rates.total()) + ' (' + d.payment.toLowerCase() + ')', f: 'bold 27px Arial', ind: 30 });
+      }
       var rem = d.remarks ? lines(d.remarks, '27px Arial', W - 2 * P) : [];
       var H = 230 + body.length * 40 + 70 + work.length * 38 + (rem.length ? 60 + rem.length * 36 : 0) + 260;
       c.width = W; c.height = H;
@@ -535,6 +655,38 @@ return{
     var editSr = '', editKey = '';
     // one id per form, so pressing Submit again after a lost connection updates the same report
     var reqId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+
+    // ---------- Unfinished report: kept on this phone for a day, in case the page closes or reloads ----------
+    var DRAFT = ['date', 'timeIn', 'timeOut', 'clientName', 'contact', 'email', 'address', 'personInCharge', 'remarks', 'servicedBy'];
+    function saveDraft() {
+      if (editSr || document.getElementById('formWrap').style.display === 'none') return;   // already submitted
+      var f = {}, work = Work.save();
+      DRAFT.forEach(function (id) { f[id] = val(id); });
+      var typed = DRAFT.some(function (id) { return f[id] && id !== 'date' && id !== 'servicedBy'; });
+      if (!typed && !Object.keys(work.on).some(function (i) { return work.on[i]; })) return;
+      store.set('sr_draft', { t: Date.now(), f: f, work: work, rates: Rates.save(), reqId: reqId });
+    }
+    (function () {
+      var wrap = document.getElementById('formWrap'), card = document.getElementById('draftCard'), d = store.get('sr_draft'), wait;
+      ['input', 'change', 'click'].forEach(function (ev) {
+        wrap.addEventListener(ev, function (e) {
+          if (e.target.closest('#draftCard, #scanCard')) return;
+          clearTimeout(wait); wait = setTimeout(saveDraft, 300);
+        });
+      });
+      document.addEventListener('visibilitychange', function () { if (document.hidden && wait) saveDraft(); });
+      if (!d || !d.f || !d.work || Date.now() - d.t > 864e5) { store.del('sr_draft'); return; }
+      var at = new Date(d.t), two = function (n) { return ('0' + n).slice(-2); };
+      document.getElementById('draftText').textContent = (d.f.clientName || 'No client name yet') + ', last typed at ' + two(at.getHours()) + ':' + two(at.getMinutes()) + '. Photos and signature need to be added again.';
+      card.style.display = 'block';
+      document.getElementById('draftGo').onclick = function () {
+        DRAFT.forEach(function (id) { document.getElementById(id).value = d.f[id] || ''; });
+        delete document.getElementById('servicedBy').dataset.remembered;
+        Work.load(d.work); Rates.load(d.rates); reqId = d.reqId || reqId;   // if it did reach the office, this updates it instead of making a second one
+        card.style.display = 'none';
+      };
+      document.getElementById('draftDrop').onclick = function () { store.del('sr_draft'); card.style.display = 'none'; };
+    })();
     function btnLabel() { return editSr ? 'Save changes' : 'Submit Report'; }
     function editReport() {
       document.getElementById('doneWrap').style.display = 'none';
@@ -550,6 +702,7 @@ return{
       if (!val('clientName')) return say('Please fill in Client Name.', '#c0392b');
       if (!val('date')) return say('Please fill in the Date.', '#c0392b');
       var missing = Work.check(); if (missing) return say(missing, '#c0392b');
+      missing = Rates.check(); if (missing) return say(missing, '#c0392b');
       if (!val('servicedBy')) return say('Please fill in Serviced By.', '#c0392b');
       if (!hasSig) return say('Please get the client to sign.', '#c0392b');
       if (val('email') && !document.getElementById('email').checkValidity()) return say('Please check the client email.', '#c0392b');
@@ -562,6 +715,7 @@ return{
         clientName: val('clientName'), contact: val('contact'), email: val('email'),
         address: val('address'), personInCharge: val('personInCharge'),
         work: Work.get(), remarks: val('remarks'), servicedBy: val('servicedBy'),
+        charges: Rates.get(), payment: Rates.payment(),
         photos: photoData,
         signatureBase64: canvas.toDataURL('image/png').split(',')[1],
         editSr: editSr, editKey: editKey, reqId: reqId
@@ -574,6 +728,7 @@ return{
       google.script.run
         .withSuccessHandler(function (r) {
           if (r.editKey) { editSr = r.srNo; editKey = r.editKey; }
+          store.del('sr_draft'); store.set('sr_by', data.servicedBy);
           document.getElementById('formWrap').style.display = 'none';
           try { google.script.history.replace(null, null, ''); } catch (e) {}   // so New Report starts empty
           document.getElementById('doneWrap').style.display = 'block';
