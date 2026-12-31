@@ -84,6 +84,11 @@
     .hint { font-size: 12.5px; color: #5b6b7c; margin: 6px 0 0; }
     .warn { font-size: 13px; color: #b5301f; font-weight: 600; }
     .done h2 { color: #1e8449; font-size: 20px; }
+    #formWrap.scanning > :not(#scanCard) { display: none !important; }
+    #scanMsg { margin: 0; font-size: 15px; font-weight: 600; }
+    #scanMsg:not(:empty) { margin-top: 10px; }
+    #scanMsg.ok { color: #1a7f37; }
+    #scanMsg.bad { color: #b5301f; }
   </style>
 </head>
 <body>
@@ -94,6 +99,21 @@
   </header>
 
   <main id="formWrap">
+    <div class="card" id="scanCard">
+      <h2>Scan paper</h2>
+      <div id="scanPick">
+        <p class="hint" style="margin:0">Take a photo of the paper and it uploads by itself. No need to fill in the form.</p>
+        <div class="row">
+          <div><label class="btn btn-light pick">Scan service report<input type="file" id="scanSr" accept="image/*,application/pdf" multiple hidden></label></div>
+          <div><label class="btn btn-light pick">Scan DO<input type="file" id="scanDo" accept="image/*,application/pdf" multiple hidden></label></div>
+        </div>
+        <label class="btn btn-light pick">Scan LG delivery order<input type="file" id="scanLg" accept="image/*,application/pdf" multiple hidden></label>
+      </div>
+      <p id="scanMsg" role="status"></p>
+      <button type="button" class="btn btn-primary" id="scanRetry" style="display:none">Try again</button>
+      <button type="button" class="btn btn-light" id="scanForm" style="display:none">Fill in a service report form</button>
+    </div>
+
     <div class="card">
       <h2>Job details</h2>
       <div class="row">
@@ -328,6 +348,51 @@ return{
     function photoHint() { document.getElementById('photoHint').style.display = photoData.length ? 'block' : 'none'; }
     document.getElementById('photos').addEventListener('change', addPhotos);
     document.getElementById('cam').addEventListener('change', addPhotos);
+
+    // ---------- Upload a scanned paper report or DO ----------
+    function readFile64(f) {
+      return new Promise(function (res, rej) { var rd = new FileReader(); rd.onerror = rej; rd.onload = function () { res(String(rd.result).split(',')[1]); }; rd.readAsDataURL(f); });
+    }
+    var SCAN_NAME = { sr: 'Service report', 'do': 'DO', lg: 'LG delivery order' };
+    // state: 'busy', 'ok', 'bad', or '' for the normal page. The form is only hidden, so anything typed stays.
+    function scanShow(state, text, retry) {
+      var get = function (id) { return document.getElementById(id); }, msg = get('scanMsg');
+      get('formWrap').className = state ? 'scanning' : '';
+      get('scanPick').style.display = state === 'busy' ? 'none' : 'block';
+      msg.className = state; msg.textContent = text || '';
+      get('scanRetry').style.display = retry ? 'block' : 'none';
+      get('scanRetry').onclick = retry || null;
+      get('scanForm').style.display = state && state !== 'busy' ? 'block' : 'none';
+    }
+    document.getElementById('scanForm').onclick = function () { scanShow(''); };
+    function scanUpload(kind, e) {
+      var files = Array.prototype.slice.call(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      if (files.length > 10) { scanShow('bad', 'Please choose up to 10 pages at a time. Nothing was uploaded.'); return; }
+      var pages = files.length + (files.length > 1 ? ' pages' : ' page'), name = SCAN_NAME[kind];
+      var id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);   // the same for a retry
+      scanShow('busy', 'Uploading ' + name + ' (' + pages + '). Please wait...');
+      Promise.all(files.map(function (f) {
+        var bad = function () { throw new Error('"' + f.name + '" could not be read'); };
+        if (f.type === 'application/pdf') {
+          if (f.size > 8e6) return Promise.reject(new Error('"' + f.name + '" is too big (8 MB at most)'));
+          return readFile64(f).then(function (b) { return { mimeType: 'application/pdf', base64: b }; }, bad);
+        }
+        return shrink(f, 2000, 0.85).then(function (b) { return { mimeType: 'image/jpeg', base64: b }; }, bad);
+      })).then(function (list) {
+        (function send() {
+          scanShow('busy', 'Uploading ' + name + ' (' + pages + '). Please wait...');
+          google.script.run
+            .withSuccessHandler(function () { scanShow('ok', '✔ ' + name + ' uploaded (' + pages + '). You are done, or scan another.'); })
+            .withFailureHandler(function (err) { scanShow('bad', name + ' was not uploaded: ' + (err && err.message ? err.message : err), send); })
+            .uploadScans({ kind: kind, files: list, id: id });
+        })();
+      }).catch(function (err) { scanShow('bad', 'Nothing was uploaded. ' + err.message + '. Please scan it again.'); });
+    }
+    ['sr', 'do', 'lg'].forEach(function (k) {
+      document.getElementById('scan' + k.charAt(0).toUpperCase() + k.slice(1)).addEventListener('change', function (e) { scanUpload(k, e); });
+    });
     function shrink(file, max, q) {
       return new Promise(function (res, rej) {
         var rd = new FileReader();

@@ -368,6 +368,28 @@ function getOrCreateFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
+// Paper service reports, DOs and LG delivery orders scanned on a phone go into the scan folder.
+// The nightly slip reader picks them up there: it knows an LG note by its wording and fills in LG JOBS
+// The real ID is only in the live script: this repository is public and the ID opens the folder
+const SCAN_FOLDER_ID = "PUT_SCAN_FOLDER_ID_HERE";
+function uploadScans(d) {
+  const kind = { do: "DO", lg: "LG" }[d && d.kind] || "SR";
+  const files = ((d && d.files) || []).slice(0, 10);
+  if (!files.length) throw new Error("No pictures to upload.");
+  // Sent before but the phone never got the answer: do not save the same scan twice
+  const cache = CacheService.getScriptCache(), key = d.id ? "scan_" + String(d.id).slice(0, 60) : "";
+  if (key && cache.get(key)) return { count: files.length, kind: kind };
+  const folder = DriveApp.getFolderById(SCAN_FOLDER_ID);
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "Asia/Kuching", "yyyyMMdd-HHmmss");
+  files.forEach(function (f, i) {
+    const pdf = f.mimeType === "application/pdf";
+    const name = "Scanned_" + stamp + "-" + (i + 1) + (kind === "SR" ? "" : "-" + kind) + (pdf ? ".pdf" : ".jpg");
+    folder.createFile(Utilities.newBlob(Utilities.base64Decode(f.base64), pdf ? "application/pdf" : "image/jpeg", name));
+  });
+  if (key) cache.put(key, "1", 21600);
+  return { count: files.length, kind: kind };
+}
+
 // Run this once from the editor to approve permissions before deploying
 function authorize() {
   DriveApp.getRootFolder();
